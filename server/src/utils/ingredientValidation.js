@@ -22,6 +22,8 @@ const validateIngredientInput = (body) => {
     errors.name = 'Nama bahan wajib diisi';
   } else if (name.length > 100) {
     errors.name = 'Nama bahan maksimal 100 karakter';
+  } else if (/[\u0000-\u001F\u007F]/.test(name)) {
+  errors.name = 'Nama bahan mengandung karakter tidak valid';
   }
 
   const unit = source.purchase_unit;

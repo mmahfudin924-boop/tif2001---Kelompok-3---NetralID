@@ -82,11 +82,36 @@ describe('validateIngredientInput', () => {
     const { errors } = validateIngredientInput(undefined)
     expect(Object.keys(errors).sort()).toEqual(['name', 'purchase_price', 'purchase_qty', 'purchase_unit'])
   })
+
+  it('nama bertipe objek atau array ditolak', () => {
+    ;[{ $ne: '' }, ['Garam'], 123, null].forEach((name) => {
+      expect(validateIngredientInput({ ...valid, name }).errors.name).toBeDefined()
+    })
+  })
+
+  it('field tak dikenal dibuang (whitelist)', () => {
+    const { data } = validateIngredientInput({ ...valid, user_id: 'x', admin: true })
+    expect(data).not.toHaveProperty('user_id')
+    expect(data).not.toHaveProperty('admin')
+  })
+
+  it('menolak Infinity dan NaN untuk angka', () => {
+    expect(validateIngredientInput({ ...valid, purchase_qty: Infinity }).errors.purchase_qty).toBeDefined()
+    expect(validateIngredientInput({ ...valid, purchase_price: NaN }).errors.purchase_price).toBeDefined()
+  })
+
+  it('menolak karakter kontrol di nama', () => {
+    expect(validateIngredientInput({ ...valid, name: 'Garam\u0000' }).errors.name).toBeDefined()
+  })
 })
 
 describe('isUuid', () => {
   it('menerima UUID yang benar', () => {
     expect(isUuid('3f2b8c1e-5a4d-4b7e-9c10-1a2b3c4d5e6f')).toBe(true)
+  })
+
+  it('menerima UUID huruf besar', () => {
+    expect(isUuid('3F2B8C1E-5A4D-4B7E-9C10-1A2B3C4D5E6F')).toBe(true)
   })
 
   it('menolak teks yang bukan UUID', () => {

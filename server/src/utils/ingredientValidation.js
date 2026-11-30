@@ -11,6 +11,13 @@ const toNumber = (value) => {
   return NaN;
 };
 
+// Mendeteksi karakter kontrol (kode 0-31 dan 127), termasuk null byte yang membuat PostgreSQL error.
+const hasControlChar = (text) =>
+  [...text].some((ch) => {
+    const code = ch.charCodeAt(0);
+    return code < 32 || code === 127;
+  });
+
 // Memeriksa isi request untuk tambah dan ubah bahan.
 // Mengembalikan { errors, data }. Jika errors kosong, data sudah dirapikan.
 const validateIngredientInput = (body) => {
@@ -22,6 +29,8 @@ const validateIngredientInput = (body) => {
     errors.name = 'Nama bahan wajib diisi';
   } else if (name.length > 100) {
     errors.name = 'Nama bahan maksimal 100 karakter';
+  } else if (hasControlChar(name)) {
+    errors.name = 'Nama bahan mengandung karakter tidak valid';
   }
 
   const unit = source.purchase_unit;

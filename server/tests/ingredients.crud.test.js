@@ -144,3 +144,67 @@ describe('Upload gambar', () => {
     expect([400, 413]).toContain(res.status)
   })
 })
+
+describe('Sanitasi input', () => {
+  const valid = { name: 'Garam', purchase_unit: 'kg', purchase_qty: 1, purchase_price: 5000 }
+
+  test('nama bertipe objek (NoSQL-style) ditolak 400', async () => {
+    const res = await request(app).post(base).set(auth).send({ ...valid, name: { $ne: '' } })
+    expect(res.status).toBe(400)
+  })
+
+  test('nama lebih dari 100 karakter ditolak 400', async () => {
+    const res = await request(app).post(base).set(auth).send({ ...valid, name: 'a'.repeat(101) })
+    expect(res.status).toBe(400)
+  })
+
+  test('harga negatif ditolak 400', async () => {
+    const res = await request(app).post(base).set(auth).send({ ...valid, purchase_price: -5 })
+    expect(res.status).toBe(400)
+  })
+
+  test('satuan tidak dikenal ditolak 400', async () => {
+    const res = await request(app).post(base).set(auth).send({ ...valid, purchase_unit: 'constructor' })
+    expect(res.status).toBe(400)
+  })
+
+  test('input ditolak tanpa menyentuh database', async () => {
+    await request(app).post(base).set(auth).send({ ...valid, name: '' })
+    expect(pool.query).not.toHaveBeenCalled()
+    expect(pool.connect).not.toHaveBeenCalled()
+  })
+
+  test('payload SQL injection di search hanya lewat parameter', async () => {
+    pool.query
+      .mockResolvedValueOnce({ rows: [{ total: 0 }] })
+      .mockResolvedValueOnce({ rows: [] })
+    const payload = "'; DROP TABLE ingredients;--"
+    const res = await request(app).get(`${base}?search=${encodeURIComponent(payload)}`).set(auth)
+    expect(res.status).toBe(200)
+    const [sql, params] = pool.query.mock.calls[0]
+    expect(sql).not.toMatch(/DROP TABLE/i)       // tidak ada di teks SQL
+    expect(params[1]).toContain('DROP TABLE')    // hanya sebagai nilai parameter
+  })
+
+  test('wildcard % dan _ di search di-escape', async () => {
+    pool.query
+      .mockResolvedValueOnce({ rows: [{ total: 0 }] })
+      .mockResolvedValueOnce({ rows: [] })
+    await request(app).get(`${base}?search=${encodeURIComponent('50%_')}`).set(auth)
+    const params = pool.query.mock.calls[0][1]
+    expect(params[1]).toContain('\\%')
+    expect(params[1]).toContain('\\_')
+  })
+
+  test('ID di URL bukan UUID ditolak (404) tanpa menyentuh database', async () => {
+  const res = await request(app).put(`${base}/bukan-uuid`).set(auth).send(valid)
+  expect(res.status).toBe(404)
+  expect(pool.connect).not.toHaveBeenCalled()
+  expect(pool.query).not.toHaveBeenCalled()
+})
+
+  test('body lebih dari 100kb ditolak 413', async () => {
+    const res = await request(app).post(base).set(auth).send({ ...valid, name: 'x'.repeat(200 * 1024) })
+    expect(res.status).toBe(413)
+  })
+})

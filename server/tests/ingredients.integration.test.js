@@ -27,6 +27,14 @@ const WEBP = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('W
 
 const tambah = (token, body) => request(app).post('/api/v1/ingredients').set(auth(token)).send(body)
 const bahan = (nama, extra = {}) => ({ name: nama, purchase_unit: 'kg', purchase_qty: 1, purchase_price: 10000, ...extra })
+// Nama kategori sesuai seed database. Ubah di sini saja jika seed berubah.
+const KAT = {
+  pokok: 'Beras, Tepung & Bahan Kering',
+  bumbu: 'Bumbu & Rempah',
+  susu: 'Susu, Telur & Olahan',
+  protein: 'Daging & Unggas',
+  minyak: 'Lainnya',
+}
 
 beforeAll(async () => {
   if (!runDb) return
@@ -52,16 +60,16 @@ describeDb('kategori', () => {
     const res = await request(app).get('/api/v1/categories').set(auth(tokenA))
     expect(res.status).toBe(200)
     expect(res.body.data).toHaveLength(8)
-    expect(res.body.data.map((c) => c.name)).toContain('Bahan pokok')
+    expect(res.body.data.map((c) => c.name)).toContain(KAT.pokok)
   })
 })
 
 describeDb('tambah dan ubah dengan kategori', () => {
   it('menyimpan kategori dan mengembalikan nama kategorinya', async () => {
-    const res = await tambah(tokenA, bahan('Tepung terigu', { category_id: kategori['Bahan pokok'] }))
+    const res = await tambah(tokenA, bahan('Tepung terigu', { category_id: kategori[KAT.pokok] }))
     expect(res.status).toBe(201)
-    expect(res.body.data.category_id).toBe(kategori['Bahan pokok'])
-    expect(res.body.data.category_name).toBe('Bahan pokok')
+    expect(res.body.data.category_id).toBe(kategori[KAT.pokok])
+    expect(res.body.data.category_name).toBe(KAT.pokok)
     expect(res.body.data.image_url).toBeNull()
   })
   it('kategori boleh kosong', async () => {
@@ -83,18 +91,18 @@ describeDb('tambah dan ubah dengan kategori', () => {
     const list = await request(app).get('/api/v1/ingredients?search=garam').set(auth(tokenA))
     const id = list.body.data[0].id
     const res = await request(app).put(`/api/v1/ingredients/${id}`).set(auth(tokenA))
-      .send(bahan('Garam', { category_id: kategori['Bumbu dan rempah'] }))
+      .send(bahan('Garam', { category_id: kategori[KAT.bumbu] }))
     expect(res.status).toBe(200)
-    expect(res.body.data.category_name).toBe('Bumbu dan rempah')
+    expect(res.body.data.category_name).toBe(KAT.bumbu)
   })
 })
 
 describeDb('pencarian, filter, dan paginasi', () => {
   beforeAll(async () => {
     const data = [
-      ['Gula pasir', 'Bahan pokok'], ['Gula merah', 'Bahan pokok'], ['Kecap manis', 'Bumbu dan rempah'],
-      ['Lada bubuk', 'Bumbu dan rempah'], ['Telur ayam', 'Protein'], ['Daging sapi', 'Protein'],
-      ['Susu cair', 'Susu dan olahan'], ['Keju cheddar', 'Susu dan olahan'], ['Minyak goreng', 'Minyak dan lemak'],
+      ['Gula pasir', KAT.pokok], ['Gula merah', KAT.pokok], ['Kecap manis', KAT.bumbu],
+      ['Lada bubuk', KAT.bumbu], ['Telur ayam', KAT.protein], ['Daging sapi', KAT.protein],
+      ['Susu cair', KAT.susu], ['Keju cheddar', KAT.susu], ['Minyak goreng', KAT.minyak],
       ['Diskon 100% manis', null], ['Bahan_unik', null],
     ]
     for (const [nama, kat] of data) {
@@ -150,15 +158,15 @@ describeDb('pencarian, filter, dan paginasi', () => {
     expect((await ambil('?search=_')).body.data).toHaveLength(1)
   })
   it('filter satu kategori', async () => {
-    const res = await ambil(`?category=${kategori['Protein']}`)
+    const res = await ambil(`?category=${kategori[KAT.protein]}`)
     expect(res.body.data.map((x) => x.name).sort()).toEqual(['Daging sapi', 'Telur ayam'])
   })
   it('filter beberapa kategori sekaligus', async () => {
-    const res = await ambil(`?category=${kategori['Protein']},${kategori['Susu dan olahan']}`)
+    const res = await ambil(`?category=${kategori[KAT.protein]},${kategori[KAT.susu]}`)
     expect(res.body.meta.totalRows).toBe(4)
   })
   it('pencarian digabung filter kategori dan paginasi', async () => {
-    const res = await ambil(`?search=gula&category=${kategori['Bahan pokok']}&limit=1&page=2`)
+    const res = await ambil(`?search=gula&category=${kategori[KAT.pokok]}&limit=1&page=2`)
     expect(res.body.meta).toMatchObject({ totalRows: 2, totalPages: 2, currentPage: 2, limit: 1 })
     expect(res.body.data).toHaveLength(1)
   })

@@ -26,7 +26,7 @@ import {
 } from '../utils/ingredientValidation'
 import { validateImageFile } from '../utils/imageFile'
 import { buildPageItems } from '../utils/pageItems'
-import './Ingredients.css'
+import './ingredients.css'
 
 const PAGE_LIMIT = 10
 const emptyForm = { name: '', unit: '', qty: '', price: '', categoryId: '' }

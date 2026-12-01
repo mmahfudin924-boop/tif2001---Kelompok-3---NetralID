@@ -4,10 +4,10 @@ const pool = require('../config/db');
 const summary = async (req, res) => {
   try {
     const totals = await pool.query(
-      `SELECT count(*)::int AS total_ingredients,
-              COALESCE(sum(price), 0)::float AS total_value
-       FROM ingredients
-       WHERE user_id = $1`,
+  `   SELECT count(*)::int AS total_ingredients,
+          COALESCE(sum(purchase_price), 0)::float AS total_value
+      FROM ingredients
+      WHERE user_id = $1`,
       [req.user.id]
     );
     const byCategory = await pool.query(

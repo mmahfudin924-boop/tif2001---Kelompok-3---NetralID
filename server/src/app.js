@@ -8,6 +8,7 @@ const authRoutes = require('./routes/authRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
 const ingredientRoutes = require('./routes/ingredientRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
+const productRoutes = require('./routes/productRoutes');
 
 const allowedOrigins = [
   'http://localhost:5173',
@@ -31,6 +32,7 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/ingredients', ingredientRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
+app.use('/api/v1/products', productRoutes);
 
 Sentry.setupExpressErrorHandler(app, {
   shouldHandleError: (err) => (err.status || err.statusCode || 500) >= 500,

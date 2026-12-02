@@ -1,0 +1,124 @@
+import { useState } from 'react'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import './Layout.css'
+import { clearToken } from '../services/ingredientService'
+
+const readStoredUser = () => {
+  try {
+    const raw = localStorage.getItem('user')
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
+const getInitials = (name) => {
+  if (!name || typeof name !== 'string') return 'KC'
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return 'KC'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return (parts[0][0] + parts[1][0]).toUpperCase()
+}
+
+export default function Layout() {
+  const navigate = useNavigate()
+  const [quickSearch, setQuickSearch] = useState('')
+  const [user] = useState(readStoredUser)
+
+  const logout = () => {
+    clearToken()
+    navigate('/login', { replace: true })
+  }
+
+  const handleQuickSearch = (event) => {
+    event.preventDefault()
+    const query = quickSearch.trim()
+    navigate(query ? `/bahan?q=${encodeURIComponent(query)}` : '/bahan')
+  }
+
+  const linkClass = ({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')
+  const displayName = user?.name || 'Pengguna'
+  const displaySub = user?.email || 'Manajemen Bahan Baku'
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="4" y="3" width="16" height="18" rx="3" />
+              <path d="M8 7h8M8 12h2M12 12h2M16 12h0M8 16h2M12 16h4" strokeLinecap="round" />
+            </svg>
+          </span>
+          <span className="brand-text">HitungIn</span>
+        </div>
+
+        <nav className="nav" aria-label="Navigasi utama">
+          <NavLink to="/dashboard" className={linkClass}>
+            <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            </svg>
+            <span>Dashboard</span>
+          </NavLink>
+          <NavLink to="/bahan" className={linkClass}>
+            <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+              <path d="m3.3 7 8.7 5 8.7-5M12 22V12" />
+            </svg>
+            <span>Manajemen Bahan</span>
+          </NavLink>
+        </nav>
+
+        <div className="sidebar-footer">
+          <div className="account-card">
+            <span className="account-card-label">Akun Aktif</span>
+            <strong className="account-card-name">{displayName}</strong>
+            <button type="button" className="logout" onClick={logout}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              <span>Keluar</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <div className="main-area">
+        <header className="topbar">
+          <form className="topbar-search" onSubmit={handleQuickSearch} role="search">
+            <svg className="topbar-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" strokeLinecap="round" />
+            </svg>
+            <input
+              type="search"
+              value={quickSearch}
+              onChange={(event) => setQuickSearch(event.target.value)}
+              placeholder="Cari bahan baku..."
+              aria-label="Cari bahan cepat"
+            />
+          </form>
+
+          <div className="topbar-user">
+            <div className="topbar-user-meta">
+              <span className="topbar-user-name">{displayName}</span>
+              <span className="topbar-user-sub">{displaySub}</span>
+            </div>
+            <div className="topbar-avatar" aria-hidden="true">
+              {getInitials(displayName)}
+            </div>
+          </div>
+        </header>
+
+        <main className="content">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  )
+}

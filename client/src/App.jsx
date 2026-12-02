@@ -3,21 +3,27 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import Ingredients from './pages/ingredients'
 import ProtectedRoute from './components/ProtectedRoute'
+import Layout from './components/Layout'
+import Dashboard from './pages/Dashboard'
 
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+
       <Route
-        path="/bahan"
         element={
           <ProtectedRoute>
-            <Ingredients />
+            <Layout />
           </ProtectedRoute>
         }
-      />
+      >
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/bahan" element={<Ingredients />} />
+      </Route>
+
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   )

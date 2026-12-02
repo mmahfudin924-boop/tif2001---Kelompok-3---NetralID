@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   clearToken,
   createIngredient,
@@ -40,9 +41,29 @@ const redirectToLogin = () => {
 const formatDate = (value) =>
   new Date(value).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
 
+const BADGE_TONES = ['blue', 'green', 'purple', 'amber', 'teal']
+const getBadgeTone = (categoryName) => {
+  if (!categoryName) return 'neutral'
+  let hash = 0
+  for (let i = 0; i < categoryName.length; i += 1) {
+    hash = (hash * 31 + categoryName.charCodeAt(i)) % BADGE_TONES.length
+  }
+  return BADGE_TONES[Math.abs(hash) % BADGE_TONES.length]
+}
+
 export default function Ingredients() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const urlQuery = searchParams.get('q') || ''
+
   // Pencarian, filter, dan halaman. Perubahan pencarian ditunda 400 ms agar server tidak dipanggil di setiap huruf.
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(urlQuery)
+  const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery)
+  if (urlQuery !== prevUrlQuery) {
+    setPrevUrlQuery(urlQuery)
+    setSearch(urlQuery)
+    setPage(1)
+  }
+
   const debouncedSearch = useDebounce(search, 400)
   const [categoryIds, setCategoryIds] = useState([])
   const [page, setPage] = useState(1)
@@ -57,7 +78,7 @@ export default function Ingredients() {
   const [notice, setNotice] = useState('')
   const [actionError, setActionError] = useState('')
 
-  const [form, setForm] = useState(null)
+  const [form, setForm] = useState(() => (searchParams.get('new') === '1' ? emptyForm : null))
   const [editingId, setEditingId] = useState(null)
   const [editingImageUrl, setEditingImageUrl] = useState('')
   const [image, setImage] = useState(noImage)
@@ -66,7 +87,7 @@ export default function Ingredients() {
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
 
-  const [historyId, setHistoryId] = useState(null)
+  const [historyItem, setHistoryItem] = useState(null)
   const [history, setHistory] = useState([])
   const [historyLoading, setHistoryLoading] = useState(false)
 
@@ -148,8 +169,17 @@ export default function Ingredients() {
     setImageError('')
   }
 
+  const clearNewQueryParam = () => {
+    if (searchParams.has('new')) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('new')
+      setSearchParams(next, { replace: true })
+    }
+  }
+
   const openNew = () => {
     resetImage()
+    setHistoryItem(null)
     setEditingId(null)
     setEditingImageUrl('')
     setForm(emptyForm)
@@ -161,6 +191,7 @@ export default function Ingredients() {
 
   const openEdit = (item) => {
     resetImage()
+    setHistoryItem(null)
     setEditingId(item.id)
     setEditingImageUrl(item.image_url || '')
     setForm({
@@ -177,10 +208,12 @@ export default function Ingredients() {
   }
 
   const closeForm = () => {
+    if (saving) return
     resetImage()
     setForm(null)
     setEditingId(null)
     setEditingImageUrl('')
+    clearNewQueryParam()
   }
 
   const updateField = (field) => (event) => setForm({ ...form, [field]: event.target.value })
@@ -249,7 +282,12 @@ export default function Ingredients() {
         }
       }
 
-      closeForm()
+      resetImage()
+      setForm(null)
+      setEditingId(null)
+      setEditingImageUrl('')
+      clearNewQueryParam()
+
       if (imageProblem) {
         setNotice('')
         setActionError(
@@ -283,7 +321,7 @@ export default function Ingredients() {
     try {
       await deleteIngredient(item.id)
       setNotice('Bahan berhasil dihapus')
-      if (historyId === item.id) setHistoryId(null)
+      if (historyItem?.id === item.id) setHistoryItem(null)
       setRefreshKey((key) => key + 1)
     } catch (err) {
       if (err.status === 401) {
@@ -295,11 +333,11 @@ export default function Ingredients() {
   }
 
   const toggleHistory = async (item) => {
-    if (historyId === item.id) {
-      setHistoryId(null)
+    if (historyItem?.id === item.id) {
+      setHistoryItem(null)
       return
     }
-    setHistoryId(item.id)
+    setHistoryItem(item)
     setHistory([])
     setHistoryLoading(true)
     try {
@@ -310,7 +348,7 @@ export default function Ingredients() {
         return
       }
       setActionError(err.message)
-      setHistoryId(null)
+      setHistoryItem(null)
     } finally {
       setHistoryLoading(false)
     }
@@ -333,291 +371,501 @@ export default function Ingredients() {
   const showResult = !loading && !result.error
   const isFiltering = debouncedSearch.trim() !== '' || categoryIds.length > 0
   const currentImage = image.previewUrl || editingImageUrl
+  const selectedCategoryName = form?.categoryId
+    ? categories.find((c) => String(c.id) === String(form.categoryId))?.name || 'Kategori dipilih'
+    : 'Tanpa kategori'
 
   return (
-    <main className="ingredients-page">
+    <div className="ingredients-page">
       <header className="ingredients-header">
-        <h1>Bahan</h1>
+        <div>
+          <h1>Manajemen Bahan Baku</h1>
+          <p className="ingredients-subtitle">
+            Kelola daftar bahan, pantau riwayat harga, dan hitung satuan dasar bahan baku Anda.
+          </p>
+        </div>
         <div className="header-actions">
-          {!form && (
-            <button type="button" className="btn-primary" onClick={openNew}>
-              Tambah bahan
-            </button>
-          )}
-          <button type="button" className="btn-secondary" onClick={redirectToLogin}>
-            Keluar
+          <button type="button" className="btn-primary" onClick={openNew}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+            </svg>
+            <span>Tambah bahan</span>
           </button>
         </div>
       </header>
 
+      <div className="ingredients-stats">
+        <article className="stat-card">
+          <span className="stat-label">TOTAL JENIS BAHAN</span>
+          <strong className="stat-value">{meta ? meta.totalRows : items.length} Bahan</strong>
+          <span className="stat-sub">
+            {showResult
+              ? `Menampilkan ${items.length} bahan pada halaman ini`
+              : 'Memuat ringkasan bahan baku...'}
+          </span>
+        </article>
+
+        <article className="stat-card stat-card-accent">
+          <span className="stat-label">KATEGORI &amp; FILTER</span>
+          <div className="stat-value-row">
+            <strong className="stat-value">{categories.length} Kategori</strong>
+            <span className="stat-pill">
+              {categoryIds.length > 0 ? `${categoryIds.length} Dipilih` : 'Semua'}
+            </span>
+          </div>
+          <span className="stat-sub">
+            {isFiltering
+              ? 'Filter pencarian atau kategori sedang aktif'
+              : 'Menampilkan seluruh kategori bahan baku'}
+          </span>
+        </article>
+      </div>
+
       <div aria-live="polite">
-        {notice && <p className="notice">{notice}</p>}
+        {notice && (
+          <p className="notice">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>{notice}</span>
+          </p>
+        )}
         {actionError && (
-          <p role="alert" className="error-text">
+          <p role="alert" className="alert-banner">
             {actionError}
           </p>
         )}
       </div>
 
-      {form && (
-        <form className="ingredient-form" onSubmit={handleSubmit} noValidate>
-          <h2>{editingId ? 'Ubah bahan' : 'Tambah bahan'}</h2>
-
-          <div className="field">
-            <label htmlFor="ingredient-name">Nama bahan</label>
-            <input
-              id="ingredient-name"
-              type="text"
-              value={form.name}
-              onChange={updateField('name')}
-              placeholder="Contoh: Tepung terigu"
-            />
-            {fieldErrors.name && <p className="error-text">{fieldErrors.name}</p>}
+      <section className="ingredients-panel">
+        <section className="filters" aria-label="Pencarian dan filter">
+          <div className="search-row">
+            <div className="search-box">
+              <svg className="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" strokeLinecap="round" />
+              </svg>
+              <input
+                type="search"
+                className="search-input"
+                aria-label="Cari bahan"
+                placeholder="Cari nama bahan..."
+                value={search}
+                onChange={handleSearchChange}
+              />
+            </div>
           </div>
 
-          <div className="field">
-            <label htmlFor="ingredient-category">Kategori</label>
-            <select
-              id="ingredient-category"
-              value={form.categoryId}
-              onChange={updateField('categoryId')}
-            >
-              <option value="">Tanpa kategori</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-            {fieldErrors.category_id && <p className="error-text">{fieldErrors.category_id}</p>}
-          </div>
-
-          <div className="field">
-            <label htmlFor="ingredient-unit">Satuan</label>
-            <select id="ingredient-unit" value={form.unit} onChange={updateField('unit')}>
-              <option value="">Pilih satuan</option>
-              {UNIT_GROUPS.map((group) => (
-                <optgroup key={group.label} label={group.label}>
-                  {group.units.map((unit) => (
-                    <option key={unit} value={unit}>
-                      {unit}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-            {fieldErrors.purchase_unit && <p className="error-text">{fieldErrors.purchase_unit}</p>}
-          </div>
-
-          <div className="field">
-            <label htmlFor="ingredient-qty">Jumlah yang dibeli</label>
-            <input
-              id="ingredient-qty"
-              type="text"
-              inputMode="decimal"
-              value={form.qty}
-              onChange={updateField('qty')}
-              placeholder="Contoh: 1 atau 0,5"
-            />
-            {fieldErrors.purchase_qty && <p className="error-text">{fieldErrors.purchase_qty}</p>}
-          </div>
-
-          <div className="field">
-            <label htmlFor="ingredient-price">Harga beli (Rp)</label>
-            <input
-              id="ingredient-price"
-              type="text"
-              inputMode="numeric"
-              value={form.price}
-              onChange={updateField('price')}
-              placeholder="Contoh: 12000"
-            />
-            {fieldErrors.purchase_price && (
-              <p className="error-text">{fieldErrors.purchase_price}</p>
-            )}
-          </div>
-
-          <div className="field">
-            <label htmlFor="ingredient-image">Gambar (opsional, maksimal 2 MB)</label>
-            {currentImage && (
-              <img className="image-preview" src={currentImage} alt="Pratinjau gambar bahan" />
-            )}
-            <input
-              id="ingredient-image"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handleImageChange}
-            />
-            {imageError && <p className="error-text">{imageError}</p>}
-          </div>
-
-          {preview && <p className="preview">{preview}</p>}
-          {formError && (
-            <p role="alert" className="error-text">
-              {formError}
-            </p>
-          )}
-
-          <div className="form-actions">
-            <button type="submit" className="btn-primary" disabled={saving}>
-              {saving ? 'Menyimpan...' : 'Simpan'}
-            </button>
-            <button type="button" className="btn-secondary" onClick={closeForm} disabled={saving}>
-              Batal
-            </button>
-          </div>
-        </form>
-      )}
-
-      <section className="filters" aria-label="Pencarian dan filter">
-        <input
-          type="search"
-          className="search-input"
-          aria-label="Cari bahan"
-          placeholder="Cari bahan..."
-          value={search}
-          onChange={handleSearchChange}
-        />
-        {categories.length > 0 && (
-          <div className="chips">
-            <button
-              type="button"
-              className="chip"
-              aria-pressed={categoryIds.length === 0}
-              onClick={clearCategories}
-            >
-              Semua
-            </button>
-            {categories.map((category) => (
+          {categories.length > 0 && (
+            <div className="chips">
               <button
-                key={category.id}
                 type="button"
                 className="chip"
-                aria-pressed={categoryIds.includes(category.id)}
-                onClick={() => toggleCategory(category.id)}
+                aria-pressed={categoryIds.length === 0}
+                onClick={clearCategories}
               >
-                {category.name}
+                Semua
               </button>
-            ))}
+              {categories.map((category) => (
+                <button
+                  key={category.id}
+                  type="button"
+                  className="chip"
+                  aria-pressed={categoryIds.includes(category.id)}
+                  onClick={() => toggleCategory(category.id)}
+                >
+                  {category.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {loading && (
+          <div className="table-state">
+            <div className="table-spinner" aria-hidden="true" />
+            <p>Memuat bahan... (server gratis kadang perlu beberapa detik untuk bangun)</p>
+          </div>
+        )}
+
+        {!loading && result.error && (
+          <div role="alert" className="table-state">
+            <p className="error-text">{result.error}</p>
+            <button type="button" className="btn-secondary" onClick={() => setRefreshKey((k) => k + 1)}>
+              Coba lagi
+            </button>
+          </div>
+        )}
+
+        {showResult && items.length === 0 && (
+          <div className="table-state">
+            <p className="empty">
+              {isFiltering
+                ? 'Tidak ada bahan yang cocok dengan pencarian atau filter ini.'
+                : 'Belum ada bahan. Tambahkan bahan pertamamu untuk mulai menghitung modal.'}
+            </p>
+            {!isFiltering && (
+              <button type="button" className="btn-primary" onClick={openNew}>
+                Tambah bahan pertama
+              </button>
+            )}
+          </div>
+        )}
+
+        {showResult && items.length > 0 && (
+          <div className="table-wrap">
+            <table className="ingredient-table">
+              <thead>
+                <tr>
+                  <th>NAMA BAHAN</th>
+                  <th>KATEGORI</th>
+                  <th>HARGA BELI</th>
+                  <th>HARGA SATUAN DASAR</th>
+                  <th className="col-actions">AKSI</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => {
+                  const tone = getBadgeTone(item.category_name)
+                  return (
+                    <tr key={item.id}>
+                      <td>
+                        <div className="ingredient-cell">
+                          {item.image_url ? (
+                            <img className="thumb" src={item.image_url} alt={`Gambar ${item.name}`} />
+                          ) : (
+                            <div className="thumb-placeholder" aria-hidden="true">
+                              {item.name.slice(0, 1).toUpperCase()}
+                            </div>
+                          )}
+                          <div className="ingredient-meta">
+                            <strong>{item.name}</strong>
+                            <span>
+                              Kemasan {item.purchase_qty} {item.purchase_unit}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`category-badge tone-${tone}`}>
+                          {item.category_name || 'Tanpa kategori'}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="price-cell">
+                          <strong>{formatRupiah(item.purchase_price)}</strong>
+                          <span>
+                            per {item.purchase_qty} {item.purchase_unit}
+                          </span>
+                        </div>
+                      </td>
+                      <td>
+                        <span className="base-price-pill">
+                          {formatRupiah(item.price_per_base)} / {getBaseUnit(item.purchase_unit)}
+                        </span>
+                      </td>
+                      <td className="col-actions">
+                        <div className="ingredient-actions">
+                          <button type="button" className="btn-action" onClick={() => openEdit(item)}>
+                            Ubah
+                          </button>
+                          <button type="button" className="btn-action" onClick={() => toggleHistory(item)}>
+                            {historyItem?.id === item.id ? 'Tutup riwayat' : 'Riwayat harga'}
+                          </button>
+                          <button type="button" className="btn-danger" onClick={() => handleDelete(item)}>
+                            Hapus
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {showResult && meta && meta.totalRows > 0 && (
+          <div className="pagination-area">
+            <p className="muted">
+              Halaman {meta.currentPage} dari {meta.totalPages} ({meta.totalRows} bahan)
+            </p>
+            {meta.totalPages > 1 && (
+              <nav className="pagination" aria-label="Navigasi halaman">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={meta.currentPage <= 1}
+                  onClick={() => setPage(meta.currentPage - 1)}
+                >
+                  Sebelumnya
+                </button>
+                {buildPageItems(meta.currentPage, meta.totalPages).map((item, index) =>
+                  item === '…' ? (
+                    <span key={`jeda-${index}`} className="muted">
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      className="btn-secondary page-number"
+                      aria-current={item === meta.currentPage ? 'page' : undefined}
+                      onClick={() => setPage(item)}
+                    >
+                      {item}
+                    </button>
+                  )
+                )}
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={meta.currentPage >= meta.totalPages}
+                  onClick={() => setPage(meta.currentPage + 1)}
+                >
+                  Berikutnya
+                </button>
+              </nav>
+            )}
           </div>
         )}
       </section>
 
-      {loading && <p>Memuat bahan... (server gratis kadang perlu beberapa detik untuk bangun)</p>}
+      {form && (
+        <div className="drawer-overlay" onClick={closeForm}>
+          <aside
+            className="drawer-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="drawer-form-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="drawer-header">
+              <h2 id="drawer-form-title">{editingId ? 'Edit Bahan Baku' : 'Tambah Bahan Baku'}</h2>
+              <button
+                type="button"
+                className="drawer-close"
+                onClick={closeForm}
+                aria-label="Tutup panel"
+                disabled={saving}
+              >
+                &times;
+              </button>
+            </div>
 
-      {!loading && result.error && (
-        <div role="alert">
-          <p className="error-text">{result.error}</p>
-          <button type="button" className="btn-secondary" onClick={() => setRefreshKey((k) => k + 1)}>
-            Coba lagi
-          </button>
-        </div>
-      )}
-
-      {showResult && items.length === 0 && (
-        <p className="empty">
-          {isFiltering
-            ? 'Tidak ada bahan yang cocok dengan pencarian atau filter ini.'
-            : 'Belum ada bahan. Tambahkan bahan pertamamu untuk mulai menghitung modal.'}
-        </p>
-      )}
-
-      {showResult && items.length > 0 && (
-        <ul className="ingredient-list">
-          {items.map((item) => (
-            <li key={item.id} className="ingredient-card">
-              <div className="ingredient-main">
-                {item.image_url && (
-                  <img className="thumb" src={item.image_url} alt={`Gambar ${item.name}`} />
-                )}
-                <div className="ingredient-info">
-                  <strong>{item.name}</strong>
-                  {item.category_name && <span className="category-badge">{item.category_name}</span>}
-                  <span>
-                    {formatRupiah(item.purchase_price)} per {item.purchase_qty} {item.purchase_unit}
-                  </span>
-                  <span className="muted">
-                    {formatRupiah(item.price_per_base)} per {getBaseUnit(item.purchase_unit)}
-                  </span>
+            <form className="drawer-form" onSubmit={handleSubmit} noValidate>
+              <div className="drawer-body">
+                <div className="drawer-identity">
+                  {currentImage ? (
+                    <img className="drawer-identity-img" src={currentImage} alt="Pratinjau gambar bahan" />
+                  ) : (
+                    <div className="drawer-identity-icon" aria-hidden="true">
+                      {(form.name.trim()[0] || 'B').toUpperCase()}
+                    </div>
+                  )}
+                  <div className="drawer-identity-text">
+                    <strong>{form.name.trim() || 'Bahan Baku Baru'}</strong>
+                    <span>Kategori: {selectedCategoryName}</span>
+                  </div>
                 </div>
-              </div>
-              <div className="ingredient-actions">
-                <button type="button" className="btn-secondary" onClick={() => openEdit(item)}>
-                  Ubah
-                </button>
-                <button type="button" className="btn-secondary" onClick={() => toggleHistory(item)}>
-                  {historyId === item.id ? 'Tutup riwayat' : 'Riwayat harga'}
-                </button>
-                <button type="button" className="btn-danger" onClick={() => handleDelete(item)}>
-                  Hapus
-                </button>
-              </div>
 
-              {historyId === item.id && (
-                <div className="history">
-                  {historyLoading && <p>Memuat riwayat...</p>}
-                  {!historyLoading && history.length === 0 && <p>Belum ada riwayat.</p>}
-                  {!historyLoading && history.length > 0 && (
-                    <ul>
-                      {history.map((row) => (
-                        <li key={row.id}>
-                          {formatDate(row.recorded_at)}: {formatRupiah(row.purchase_price)} per{' '}
-                          {row.purchase_qty} {row.purchase_unit}
-                        </li>
+                <div className="drawer-callout">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="M12 9v4M12 17h.01" strokeLinecap="round" />
+                    <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+                  </svg>
+                  <div>
+                    <strong>{editingId ? 'Perhatian Update Bahan' : 'Konversi Otomatis'}</strong>
+                    <p>
+                      {editingId
+                        ? 'Perubahan harga beli akan tersimpan ke riwayat harga dan menghitung ulang harga per satuan dasar.'
+                        : 'Masukkan jumlah dan harga beli sesuai nota. Harga per gram, ml, atau butir dihitung otomatis.'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="ingredient-name">Nama bahan</label>
+                  <input
+                    id="ingredient-name"
+                    type="text"
+                    value={form.name}
+                    onChange={updateField('name')}
+                    placeholder="Contoh: Tepung terigu"
+                  />
+                  {fieldErrors.name && <p className="error-text">{fieldErrors.name}</p>}
+                </div>
+
+                <div className="field">
+                  <label htmlFor="ingredient-category">Kategori</label>
+                  <select
+                    id="ingredient-category"
+                    value={form.categoryId}
+                    onChange={updateField('categoryId')}
+                  >
+                    <option value="">Tanpa kategori</option>
+                    {categories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
+                  {fieldErrors.category_id && <p className="error-text">{fieldErrors.category_id}</p>}
+                </div>
+
+                <div className="field-grid-2">
+                  <div className="field">
+                    <label htmlFor="ingredient-unit">Satuan</label>
+                    <select id="ingredient-unit" value={form.unit} onChange={updateField('unit')}>
+                      <option value="">Pilih satuan</option>
+                      {UNIT_GROUPS.map((group) => (
+                        <optgroup key={group.label} label={group.label}>
+                          {group.units.map((unit) => (
+                            <option key={unit} value={unit}>
+                              {unit}
+                            </option>
+                          ))}
+                        </optgroup>
                       ))}
-                    </ul>
+                    </select>
+                    {fieldErrors.purchase_unit && <p className="error-text">{fieldErrors.purchase_unit}</p>}
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="ingredient-qty">Jumlah yang dibeli</label>
+                    <input
+                      id="ingredient-qty"
+                      type="text"
+                      inputMode="decimal"
+                      value={form.qty}
+                      onChange={updateField('qty')}
+                      placeholder="Contoh: 1 atau 0,5"
+                    />
+                    {fieldErrors.purchase_qty && <p className="error-text">{fieldErrors.purchase_qty}</p>}
+                  </div>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="ingredient-price">Harga beli (Rp)</label>
+                  <div className="input-prefix-wrap">
+                    <span className="input-prefix">Rp</span>
+                    <input
+                      id="ingredient-price"
+                      type="text"
+                      inputMode="numeric"
+                      value={form.price}
+                      onChange={updateField('price')}
+                      placeholder="Contoh: 12000"
+                    />
+                  </div>
+                  {fieldErrors.purchase_price && (
+                    <p className="error-text">{fieldErrors.purchase_price}</p>
                   )}
                 </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
 
-      {showResult && meta && meta.totalRows > 0 && (
-        <div className="pagination-area">
-          <p className="muted">
-            Halaman {meta.currentPage} dari {meta.totalPages} ({meta.totalRows} bahan)
-          </p>
-          {meta.totalPages > 1 && (
-            <nav className="pagination" aria-label="Navigasi halaman">
-              <button
-                type="button"
-                className="btn-secondary"
-                disabled={meta.currentPage <= 1}
-                onClick={() => setPage(meta.currentPage - 1)}
-              >
-                Sebelumnya
-              </button>
-              {buildPageItems(meta.currentPage, meta.totalPages).map((item, index) =>
-                item === '…' ? (
-                  <span key={`jeda-${index}`} className="muted">
-                    …
-                  </span>
-                ) : (
-                  <button
-                    key={item}
-                    type="button"
-                    className="btn-secondary page-number"
-                    aria-current={item === meta.currentPage ? 'page' : undefined}
-                    onClick={() => setPage(item)}
-                  >
-                    {item}
-                  </button>
-                )
-              )}
-              <button
-                type="button"
-                className="btn-secondary"
-                disabled={meta.currentPage >= meta.totalPages}
-                onClick={() => setPage(meta.currentPage + 1)}
-              >
-                Berikutnya
-              </button>
-            </nav>
-          )}
+                {preview && <p className="preview">{preview}</p>}
+
+                <div className="field">
+                  <label htmlFor="ingredient-image">Gambar (opsional, maksimal 2 MB)</label>
+                  {currentImage && (
+                    <img className="image-preview" src={currentImage} alt="Pratinjau gambar bahan" />
+                  )}
+                  <input
+                    id="ingredient-image"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleImageChange}
+                  />
+                  {imageError && <p className="error-text">{imageError}</p>}
+                </div>
+
+                {formError && (
+                  <p role="alert" className="alert-banner">
+                    {formError}
+                  </p>
+                )}
+              </div>
+
+              <div className="drawer-footer">
+                <button type="submit" className="btn-primary btn-full" disabled={saving}>
+                  {saving ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Simpan'}
+                </button>
+                <button type="button" className="btn-secondary btn-full" onClick={closeForm} disabled={saving}>
+                  Batal
+                </button>
+              </div>
+            </form>
+          </aside>
         </div>
       )}
-    </main>
+
+      {historyItem && (
+        <div className="drawer-overlay" onClick={() => setHistoryItem(null)}>
+          <aside
+            className="drawer-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="drawer-history-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="drawer-header">
+              <h2 id="drawer-history-title">Riwayat Harga</h2>
+              <button
+                type="button"
+                className="drawer-close"
+                onClick={() => setHistoryItem(null)}
+                aria-label="Tutup riwayat"
+              >
+                &times;
+              </button>
+            </div>
+
+            <div className="drawer-body">
+              <div className="drawer-identity">
+                {historyItem.image_url ? (
+                  <img className="drawer-identity-img" src={historyItem.image_url} alt={historyItem.name} />
+                ) : (
+                  <div className="drawer-identity-icon" aria-hidden="true">
+                    {historyItem.name.slice(0, 1).toUpperCase()}
+                  </div>
+                )}
+                <div className="drawer-identity-text">
+                  <strong>{historyItem.name}</strong>
+                  <span>
+                    Harga saat ini: {formatRupiah(historyItem.purchase_price)} per {historyItem.purchase_qty}{' '}
+                    {historyItem.purchase_unit}
+                  </span>
+                </div>
+              </div>
+
+              <div className="history">
+                {historyLoading && <p className="muted">Memuat riwayat...</p>}
+                {!historyLoading && history.length === 0 && (
+                  <p className="muted">Belum ada riwayat perubahan harga.</p>
+                )}
+                {!historyLoading && history.length > 0 && (
+                  <ul className="history-list">
+                    {history.map((row) => (
+                      <li key={row.id} className="history-item">
+                        <span className="history-date">{formatDate(row.recorded_at)}</span>
+                        <strong className="history-price">
+                          {formatRupiah(row.purchase_price)} per {row.purchase_qty} {row.purchase_unit}
+                        </strong>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+
+            <div className="drawer-footer">
+              <button type="button" className="btn-secondary btn-full" onClick={() => setHistoryItem(null)}>
+                Tutup
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+    </div>
   )
 }

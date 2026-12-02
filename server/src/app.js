@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
+const Sentry = require('@sentry/node');
 
 const authRoutes = require('./routes/authRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
@@ -30,5 +31,25 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/ingredients', ingredientRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
+
+Sentry.setupExpressErrorHandler(app, {
+  shouldHandleError: (err) => (err.status || err.statusCode || 500) >= 500,
+});
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  const status = err.status || err.statusCode || 500;
+
+  if (status >= 500) {
+    console.error(err);
+    return res.status(500).json({ message: 'Terjadi kesalahan pada server' });
+  }
+
+  // Error klien (413 body terlalu besar, 400 JSON rusak, dst.)
+  const messages = {
+    413: 'Ukuran permintaan terlalu besar',
+    400: 'Permintaan tidak valid',
+  };
+  return res.status(status).json({ message: messages[status] || 'Permintaan tidak valid' });
+});
 
 module.exports = app;

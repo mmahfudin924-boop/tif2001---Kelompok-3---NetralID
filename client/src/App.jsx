@@ -5,6 +5,7 @@ import Ingredients from './pages/ingredients'
 import ProtectedRoute from './components/ProtectedRoute'
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
+import Products from './pages/Products'
 
 function App() {
   return (
@@ -22,6 +23,7 @@ function App() {
       >
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/bahan" element={<Ingredients />} />
+        <Route path="/produk" element={<Products />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/login" replace />} />

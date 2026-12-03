@@ -36,6 +36,9 @@ app.use('/api/v1/dashboard', dashboardRoutes);
 app.use('/api/v1/products', productRoutes);
 app.use('/api/v1/cash', cashRoutes);
 app.use('/api/v1/settings', require('./routes/settingsRoutes'));
+app.use('/api/v1/settings', require('./routes/settingsRoutes'));
+app.use('/api/v1/forum', require('./routes/forumRoutes'));
+app.use('/api/v1/forum', rateLimit({ windowMs: 60 * 1000, max: 60 }))
 
 Sentry.setupExpressErrorHandler(app, {
   shouldHandleError: (err) => (err.status || err.statusCode || 500) >= 500,

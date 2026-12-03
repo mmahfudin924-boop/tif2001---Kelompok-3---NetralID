@@ -35,6 +35,7 @@ app.use('/api/v1/ingredients', ingredientRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
 app.use('/api/v1/products', productRoutes);
 app.use('/api/v1/cash', cashRoutes);
+app.use('/api/v1/settings', require('./routes/settingsRoutes'));
 
 Sentry.setupExpressErrorHandler(app, {
   shouldHandleError: (err) => (err.status || err.statusCode || 500) >= 500,

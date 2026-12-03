@@ -7,6 +7,8 @@ import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
 import Products from './pages/Products'
 import Cash from './pages/Cash'
+import Forum from './pages/Forum'
+import ForumTopic from './pages/ForumTopic'
 import Settings from './pages/Settings'
 
 function App() {
@@ -27,6 +29,8 @@ function App() {
         <Route path="/bahan" element={<Ingredients />} />
         <Route path="/produk" element={<Products />} />
         <Route path="/kas" element={<Cash />} />
+        <Route path="/forum" element={<Forum />} />
+        <Route path="/forum/:id" element={<ForumTopic />} />
         <Route path="/pengaturan" element={<Settings />} />
       </Route>
 

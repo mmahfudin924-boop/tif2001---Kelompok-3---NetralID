@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { clearToken, listIngredients } from '../services/ingredientService'
+import { createProduct, deleteProduct, listProducts, updateProduct } from '../services/productService'
 import { formatRupiah, getBaseUnit } from '../utils/units'
 import { ingredientCost, netProfit, sellingPrice, toNumber, totalHpp } from '../utils/hpp'
 import './Products.css'
 
-// Persentase biaya platform. Ini pengaturan, bukan data dummy; ubah sesuai kebutuhan.
 const CHANNELS = [
   { id: 'offline', name: 'Offline / Toko', fee: 0 },
   { id: 'shopee', name: 'ShopeeFood', fee: 25 },
@@ -14,18 +14,37 @@ const CHANNELS = [
 ]
 
 let lineId = 1
-const newLine = () => ({ id: lineId++, ingredientId: '', qty: '' })
+const newLine = (data = {}) => ({ id: lineId++, ingredientId: '', qty: '', ...data })
+
+const redirectToLogin = () => {
+  clearToken()
+  window.location.assign('/login')
+}
 
 export default function Products() {
   const [ingredients, setIngredients] = useState({ loading: true, error: '', items: [] })
+  const [products, setProducts] = useState([])
+  const [editingId, setEditingId] = useState(null)
   const [name, setName] = useState('')
   const [lines, setLines] = useState([newLine()])
   const [gas, setGas] = useState('')
   const [labor, setLabor] = useState('')
   const [waste, setWaste] = useState(5)
   const [margin, setMargin] = useState(30)
+  const [saving, setSaving] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [formError, setFormError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
 
-  // Ambil semua bahan (limit server maks 50 per halaman, jadi ambil bertahap)
+  const refreshProducts = useCallback(async () => {
+    try {
+      setProducts(await listProducts())
+    } catch (err) {
+      if (err.status === 401) redirectToLogin()
+      else setFormError(err.message)
+    }
+  }, [])
+
   useEffect(() => {
     let cancelled = false
     async function loadAll() {
@@ -38,12 +57,15 @@ export default function Products() {
           if (page >= meta.totalPages) break
           page += 1
         }
-        if (!cancelled) setIngredients({ loading: false, error: '', items: all })
+        const saved = await listProducts()
+        if (!cancelled) {
+          setIngredients({ loading: false, error: '', items: all })
+          setProducts(saved)
+        }
       } catch (err) {
         if (cancelled) return
         if (err.status === 401) {
-          clearToken()
-          window.location.assign('/login')
+          redirectToLogin()
           return
         }
         setIngredients({ loading: false, error: err.message, items: [] })
@@ -65,7 +87,6 @@ export default function Products() {
     const pricePerBase = ing ? Number(ing.price_per_base) : 0
     return { ...l, ing, pricePerBase, cost: toNumber(l.qty) * pricePerBase }
   })
-
   const ingredientsTotal = ingredientCost(costLines)
   const hpp = totalHpp({ ingredientsTotal, gas, labor, wastePercent: waste })
 
@@ -73,7 +94,87 @@ export default function Products() {
     setLines((cur) => cur.map((l) => (l.id === id ? { ...l, ...patch } : l)))
   const removeLine = (id) => setLines((cur) => (cur.length > 1 ? cur.filter((l) => l.id !== id) : cur))
 
-  if (ingredients.loading) return <p className="prod-status">Memuat bahan...</p>
+  const resetForm = () => {
+    setEditingId(null)
+    setName('')
+    setLines([newLine()])
+    setGas('')
+    setLabor('')
+    setWaste(5)
+    setMargin(30)
+    setFieldErrors({})
+    setFormError('')
+  }
+
+  const startEdit = (p) => {
+    setEditingId(p.id)
+    setName(p.name)
+    setGas(String(p.gas_cost || ''))
+    setLabor(String(p.labor_cost || ''))
+    setWaste(p.waste_percent)
+    setMargin(p.margin_percent)
+    setLines(
+      p.ingredients.length > 0
+        ? p.ingredients.map((i) => newLine({ ingredientId: i.ingredient_id, qty: String(i.qty) }))
+        : [newLine()]
+    )
+    setFieldErrors({})
+    setFormError('')
+    setNotice('')
+  }
+
+  const handleSave = async () => {
+    setNotice('')
+    setFormError('')
+    const filled = lines.filter((l) => l.ingredientId && toNumber(l.qty) > 0)
+    const errors = {}
+    if (!name.trim()) errors.name = 'Nama produk wajib diisi'
+    if (filled.length === 0) errors.ingredients = 'Pilih minimal satu bahan dan isi takarannya'
+    setFieldErrors(errors)
+    if (Object.keys(errors).length > 0) return
+
+    const payload = {
+      name: name.trim(),
+      gas_cost: toNumber(gas),
+      labor_cost: toNumber(labor),
+      waste_percent: waste,
+      margin_percent: margin,
+      ingredients: filled.map((l) => ({ ingredient_id: l.ingredientId, qty: toNumber(l.qty) })),
+    }
+
+    setSaving(true)
+    try {
+      if (editingId) await updateProduct(editingId, payload)
+      else await createProduct(payload)
+      setNotice(editingId ? 'Produk diperbarui' : 'Produk disimpan')
+      resetForm()
+      await refreshProducts()
+    } catch (err) {
+      if (err.status === 401) {
+        redirectToLogin()
+        return
+      }
+      if (err.status === 400 && Object.keys(err.errors).length > 0) setFieldErrors(err.errors)
+      else setFormError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDelete = async (p) => {
+    if (!window.confirm(`Hapus produk "${p.name}"?`)) return
+    try {
+      await deleteProduct(p.id)
+      if (editingId === p.id) resetForm()
+      setNotice('Produk dihapus')
+      await refreshProducts()
+    } catch (err) {
+      if (err.status === 401) redirectToLogin()
+      else setFormError(err.message)
+    }
+  }
+
+  if (ingredients.loading) return <p className="prod-status">Memuat... (server gratis bisa butuh beberapa detik)</p>
   if (ingredients.error) return <p className="prod-status">{ingredients.error}</p>
 
   return (
@@ -83,10 +184,42 @@ export default function Products() {
         <p className="muted">Hitung HPP dan harga jual dari bahan baku Anda</p>
       </header>
 
+      {notice && <p className="prod-notice" role="status">{notice}</p>}
+      {formError && <p className="prod-error" role="alert">{formError}</p>}
+
+      <section className="saved" aria-label="Produk tersimpan">
+        <div className="saved-head">
+          <h2>Produk tersimpan</h2>
+          <span className="muted">{products.length} produk</span>
+        </div>
+
+        {products.length === 0 ? (
+          <p className="muted saved-empty">
+            Belum ada produk. Isi form di bawah lalu klik <strong>Simpan Produk</strong>.
+          </p>
+        ) : (
+          <ul className="saved-grid">
+            {products.map((p) => (
+              <li key={p.id} className={p.id === editingId ? 'saved-card active' : 'saved-card'}>
+                <strong className="saved-name">{p.name}</strong>
+                <span className="saved-hpp">{formatRupiah(p.hpp)}</span>
+                <small className="muted">HPP per unit &middot; {p.ingredients.length} bahan</small>
+                <div className="saved-actions">
+                  <button type="button" className="btn" onClick={() => startEdit(p)}>Ubah</button>
+                  <button type="button" className="btn danger" onClick={() => handleDelete(p)}>Hapus</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <div className="prod-grid">
         <div className="prod-left">
           <section className="prod-card">
-            <label htmlFor="prod-name">Nama produk</label>
+            <label htmlFor="prod-name">
+              Nama produk {editingId && <em className="muted">(mengubah produk tersimpan)</em>}
+            </label>
             <input
               id="prod-name"
               type="text"
@@ -95,6 +228,7 @@ export default function Products() {
               placeholder="Contoh: Brownies Coklat Premium"
               onChange={(e) => setName(e.target.value)}
             />
+            {fieldErrors.name && <p className="prod-error">{fieldErrors.name}</p>}
           </section>
 
           <section className="prod-card">
@@ -125,9 +259,7 @@ export default function Products() {
                           >
                             <option value="">Pilih bahan</option>
                             {ingredients.items.map((i) => (
-                              <option key={i.id} value={i.id}>
-                                {i.name}
-                              </option>
+                              <option key={i.id} value={i.id}>{i.name}</option>
                             ))}
                           </select>
                           {l.ing && (
@@ -151,12 +283,7 @@ export default function Products() {
                         </td>
                         <td className="right">{formatRupiah(Math.round(l.cost))}</td>
                         <td>
-                          <button
-                            type="button"
-                            className="link-danger"
-                            onClick={() => removeLine(l.id)}
-                            aria-label="Hapus baris"
-                          >
+                          <button type="button" className="link-danger" onClick={() => removeLine(l.id)} aria-label="Hapus baris">
                             &times;
                           </button>
                         </td>
@@ -166,13 +293,12 @@ export default function Products() {
                   <tfoot>
                     <tr>
                       <td colSpan={2}>Subtotal bahan baku</td>
-                      <td className="right">
-                        <strong>{formatRupiah(Math.round(ingredientsTotal))}</strong>
-                      </td>
+                      <td className="right"><strong>{formatRupiah(Math.round(ingredientsTotal))}</strong></td>
                       <td />
                     </tr>
                   </tfoot>
                 </table>
+                {fieldErrors.ingredients && <p className="prod-error">{fieldErrors.ingredients}</p>}
                 <button type="button" className="btn" onClick={() => setLines((c) => [...c, newLine()])}>
                   + Tambah bahan
                 </button>
@@ -185,11 +311,13 @@ export default function Products() {
             <div className="prod-two">
               <div>
                 <label htmlFor="gas">Gas &amp; listrik per unit (Rp)</label>
-                <input id="gas" type="text" inputMode="numeric" value={gas} onChange={(e) => setGas(e.target.value)} />
+                <input id="gas" type="text" inputMode="numeric" placeholder="0" value={gas} onChange={(e) => setGas(e.target.value)} />
+                {fieldErrors.gas_cost && <p className="prod-error">{fieldErrors.gas_cost}</p>}
               </div>
               <div>
                 <label htmlFor="labor">Tenaga kerja per unit (Rp)</label>
-                <input id="labor" type="text" inputMode="numeric" value={labor} onChange={(e) => setLabor(e.target.value)} />
+                <input id="labor" type="text" inputMode="numeric" placeholder="0" value={labor} onChange={(e) => setLabor(e.target.value)} />
+                {fieldErrors.labor_cost && <p className="prod-error">{fieldErrors.labor_cost}</p>}
               </div>
             </div>
           </section>
@@ -203,6 +331,17 @@ export default function Products() {
             <span>TOTAL HPP / MODAL BERSIH</span>
             <strong>{formatRupiah(hpp)} <small>/ unit</small></strong>
           </section>
+
+          <div className="prod-actions">
+            <button type="button" className="btn primary" onClick={handleSave} disabled={saving}>
+              {saving ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Simpan Produk'}
+            </button>
+            {editingId && (
+              <button type="button" className="btn" onClick={resetForm} disabled={saving}>
+                Batal ubah
+              </button>
+            )}
+          </div>
         </div>
 
         <aside className="prod-right">
@@ -210,6 +349,7 @@ export default function Products() {
             <h2>Kalkulator harga jual</h2>
             <label htmlFor="margin">Margin target: {margin}%</label>
             <input id="margin" type="range" min="0" max="80" value={margin} onChange={(e) => setMargin(Number(e.target.value))} />
+            {hpp === 0 && <p className="muted">Pilih bahan dan takaran untuk melihat harga jual.</p>}
           </section>
 
           {CHANNELS.map((c) => {

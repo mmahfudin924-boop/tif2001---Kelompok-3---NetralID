@@ -87,6 +87,12 @@ export default function Layout() {
             </svg>
             <span>Halaman Kas</span>
           </NavLink>
+          <NavLink to="/forum" className={linkClass}>
+            <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            <span>Forum Diskusi</span>
+          </NavLink>
           <NavLink to="/pengaturan" className={linkClass}>
             <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
               <circle cx="12" cy="12" r="3" />

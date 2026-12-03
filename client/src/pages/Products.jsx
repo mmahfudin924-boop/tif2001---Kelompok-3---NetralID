@@ -2,16 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { clearToken, listIngredients } from '../services/ingredientService'
 import { createProduct, deleteProduct, listProducts, updateProduct } from '../services/productService'
+import { getSettings } from '../services/settingsService'
 import { formatRupiah, getBaseUnit } from '../utils/units'
 import { ingredientCost, netProfit, sellingPrice, toNumber, totalHpp } from '../utils/hpp'
 import './Products.css'
-
-const CHANNELS = [
-  { id: 'offline', name: 'Offline / Toko', fee: 0 },
-  { id: 'shopee', name: 'ShopeeFood', fee: 25 },
-  { id: 'gofood', name: 'GoFood', fee: 20 },
-  { id: 'wa', name: 'WhatsApp / Direct', fee: 0 },
-]
 
 let lineId = 1
 const newLine = (data = {}) => ({ id: lineId++, ingredientId: '', qty: '', ...data })
@@ -24,6 +18,7 @@ const redirectToLogin = () => {
 export default function Products() {
   const [ingredients, setIngredients] = useState({ loading: true, error: '', items: [] })
   const [products, setProducts] = useState([])
+  const [settings, setSettings] = useState(null)
   const [editingId, setEditingId] = useState(null)
   const [name, setName] = useState('')
   const [lines, setLines] = useState([newLine()])
@@ -58,9 +53,20 @@ export default function Products() {
           page += 1
         }
         const saved = await listProducts()
-        if (!cancelled) {
-          setIngredients({ loading: false, error: '', items: all })
-          setProducts(saved)
+        // Pengaturan bersifat pelengkap: bila gagal, pakai nilai bawaan kode
+        const prefs = await getSettings().catch((err) => {
+          if (err.status === 401) throw err
+          return null
+        })
+        if (cancelled) return
+        setIngredients({ loading: false, error: '', items: all })
+        setProducts(saved)
+        if (prefs) {
+          setSettings(prefs)
+          setGas(prefs.default_gas ? String(prefs.default_gas) : '')
+          setLabor(prefs.default_labor ? String(prefs.default_labor) : '')
+          setWaste(prefs.default_waste)
+          setMargin(prefs.default_margin)
         }
       } catch (err) {
         if (cancelled) return
@@ -90,6 +96,13 @@ export default function Products() {
   const ingredientsTotal = ingredientCost(costLines)
   const hpp = totalHpp({ ingredientsTotal, gas, labor, wastePercent: waste })
 
+  const channels = [
+    { id: 'offline', name: 'Offline / Toko', fee: 0 },
+    { id: 'shopee', name: 'ShopeeFood', fee: settings ? settings.fee_shopee : 25 },
+    { id: 'gofood', name: 'GoFood', fee: settings ? settings.fee_gofood : 20 },
+    { id: 'wa', name: 'WhatsApp / Direct', fee: 0 },
+  ]
+
   const updateLine = (id, patch) =>
     setLines((cur) => cur.map((l) => (l.id === id ? { ...l, ...patch } : l)))
   const removeLine = (id) => setLines((cur) => (cur.length > 1 ? cur.filter((l) => l.id !== id) : cur))
@@ -98,10 +111,10 @@ export default function Products() {
     setEditingId(null)
     setName('')
     setLines([newLine()])
-    setGas('')
-    setLabor('')
-    setWaste(5)
-    setMargin(30)
+    setGas(settings && settings.default_gas ? String(settings.default_gas) : '')
+    setLabor(settings && settings.default_labor ? String(settings.default_labor) : '')
+    setWaste(settings ? settings.default_waste : 5)
+    setMargin(settings ? settings.default_margin : 30)
     setFieldErrors({})
     setFormError('')
   }
@@ -350,9 +363,12 @@ export default function Products() {
             <label htmlFor="margin">Margin target: {margin}%</label>
             <input id="margin" type="range" min="0" max="80" value={margin} onChange={(e) => setMargin(Number(e.target.value))} />
             {hpp === 0 && <p className="muted">Pilih bahan dan takaran untuk melihat harga jual.</p>}
+            <p className="muted">
+              Komisi dan nilai bawaan diatur di <Link to="/pengaturan">Pengaturan</Link>.
+            </p>
           </section>
 
-          {CHANNELS.map((c) => {
+          {channels.map((c) => {
             const price = hpp > 0 ? sellingPrice(hpp, margin, c.fee) : null
             return (
               <section className="prod-card channel" key={c.id}>

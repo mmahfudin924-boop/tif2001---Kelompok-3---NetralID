@@ -7,6 +7,7 @@ import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
 import Products from './pages/Products'
 import Cash from './pages/Cash'
+import Settings from './pages/Settings'
 
 function App() {
   return (
@@ -26,6 +27,7 @@ function App() {
         <Route path="/bahan" element={<Ingredients />} />
         <Route path="/produk" element={<Products />} />
         <Route path="/kas" element={<Cash />} />
+        <Route path="/pengaturan" element={<Settings />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/login" replace />} />

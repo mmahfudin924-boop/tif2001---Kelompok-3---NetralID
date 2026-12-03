@@ -79,6 +79,14 @@ export default function Layout() {
             </svg>
             <span>Kalkulasi Produk</span>
           </NavLink>
+
+          <NavLink to="/kas" className={linkClass}>
+            <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+              <rect x="2" y="6" width="20" height="12" rx="2" />
+              <circle cx="12" cy="12" r="2.5" />
+            </svg>
+            <span>Halaman Kas</span>
+          </NavLink>
         </nav>
 
         <div className="sidebar-footer">

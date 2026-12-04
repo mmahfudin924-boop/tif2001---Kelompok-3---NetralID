@@ -220,6 +220,12 @@
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+.topbar-user:hover .topbar-user-name {
+  color: var(--accent);
 }
 
 .topbar-user-meta {
@@ -252,6 +258,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+}
+
+.topbar-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
 }
 
 .content {

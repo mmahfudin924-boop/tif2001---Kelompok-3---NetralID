@@ -10,6 +10,7 @@ import Cash from './pages/Cash'
 import Forum from './pages/Forum'
 import ForumTopic from './pages/ForumTopic'
 import Settings from './pages/Settings'
+import Account from './pages/Account'
 
 function App() {
   return (
@@ -32,6 +33,7 @@ function App() {
         <Route path="/forum" element={<Forum />} />
         <Route path="/forum/:id" element={<ForumTopic />} />
         <Route path="/pengaturan" element={<Settings />} />
+        <Route path="/akun" element={<Account />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/login" replace />} />

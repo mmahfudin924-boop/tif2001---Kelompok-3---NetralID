@@ -21,7 +21,7 @@ export default function Layout() {
   useEffect(() => {
     const sync = () => setUser(readStoredUser())
     window.addEventListener('user-updated', sync)
-    getAccount().then(saveUser).catch(() => {}) // segarkan nama/foto dari server
+    getAccount().then(saveUser).catch(() => {}) // segarkan nama/foto/peran dari server
     return () => window.removeEventListener('user-updated', sync)
   }, [])
 
@@ -39,6 +39,7 @@ export default function Layout() {
   const linkClass = ({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')
   const displayName = user?.name || 'Pengguna'
   const displaySub = user?.email || 'Manajemen Bahan Baku'
+  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin'
 
   return (
     <div className="app-shell">
@@ -102,6 +103,15 @@ export default function Layout() {
             </svg>
             <span>Pengaturan</span>
           </NavLink>
+
+          {isAdmin && (
+            <NavLink to="/admin" className={linkClass}>
+              <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+                <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />
+              </svg>
+              <span>Moderasi</span>
+            </NavLink>
+          )}
         </nav>
 
         <div className="sidebar-footer">

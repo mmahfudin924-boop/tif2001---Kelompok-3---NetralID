@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { clearToken } from '../services/ingredientService'
 import { createTopic, listTopics } from '../services/forumService'
+import ChatRoom from '../components/ChatRoom'
 import './Forum.css'
 
 const redirectToLogin = () => {
@@ -11,6 +12,7 @@ const redirectToLogin = () => {
 const fmt = (v) => new Date(v).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
 
 export default function Forum() {
+  const [tab, setTab] = useState('topik')
   const [page, setPage] = useState(1)
   const [refreshKey, setRefreshKey] = useState(0)
   const [result, setResult] = useState({ key: '', items: [], meta: null, error: '' })
@@ -68,58 +70,75 @@ export default function Forum() {
           <h1>Forum Diskusi</h1>
           <p className="forum-muted">Tanya jawab dan berbagi tips dengan sesama pelaku usaha</p>
         </div>
-        {!open && <button type="button" className="forum-btn primary" onClick={() => setOpen(true)}>+ Topik baru</button>}
+        {tab === 'topik' && !open && (
+          <button type="button" className="forum-btn primary" onClick={() => setOpen(true)}>+ Topik baru</button>
+        )}
       </header>
 
-      {open && (
-        <form className="forum-card forum-form" onSubmit={submit} noValidate>
-          <h2>Topik baru</h2>
-          <label htmlFor="f-title">Judul</label>
-          <input id="f-title" type="text" maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-          {fieldErrors.title && <p className="forum-error">{fieldErrors.title}</p>}
-          <label htmlFor="f-body">Isi</label>
-          <textarea id="f-body" rows={5} maxLength={2000} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} />
-          {fieldErrors.body && <p className="forum-error">{fieldErrors.body}</p>}
-          {formError && <p className="forum-error" role="alert">{formError}</p>}
-          <div className="forum-actions">
-            <button type="submit" className="forum-btn primary" disabled={saving}>{saving ? 'Mengirim...' : 'Kirim'}</button>
-            <button type="button" className="forum-btn" onClick={() => setOpen(false)} disabled={saving}>Batal</button>
-          </div>
-        </form>
-      )}
+      <div className="forum-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={tab === 'topik'} className={tab === 'topik' ? 'active' : ''} onClick={() => setTab('topik')}>
+          Topik
+        </button>
+        <button type="button" role="tab" aria-selected={tab === 'chat'} className={tab === 'chat' ? 'active' : ''} onClick={() => setTab('chat')}>
+          Chat
+        </button>
+      </div>
 
-      {loading && <p className="forum-status">Memuat topik...</p>}
-      {!loading && result.error && (
-        <div className="forum-status" role="alert">
-          <p className="forum-error">{result.error}</p>
-          <button type="button" className="forum-btn" onClick={() => setRefreshKey((k) => k + 1)}>Coba lagi</button>
-        </div>
-      )}
+      {tab === 'chat' ? (
+        <ChatRoom />
+      ) : (
+        <>
+          {open && (
+            <form className="forum-card forum-form" onSubmit={submit} noValidate>
+              <h2>Topik baru</h2>
+              <label htmlFor="f-title">Judul</label>
+              <input id="f-title" type="text" maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+              {fieldErrors.title && <p className="forum-error">{fieldErrors.title}</p>}
+              <label htmlFor="f-body">Isi</label>
+              <textarea id="f-body" rows={5} maxLength={2000} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} />
+              {fieldErrors.body && <p className="forum-error">{fieldErrors.body}</p>}
+              {formError && <p className="forum-error" role="alert">{formError}</p>}
+              <div className="forum-actions">
+                <button type="submit" className="forum-btn primary" disabled={saving}>{saving ? 'Mengirim...' : 'Kirim'}</button>
+                <button type="button" className="forum-btn" onClick={() => setOpen(false)} disabled={saving}>Batal</button>
+              </div>
+            </form>
+          )}
 
-      {!loading && !result.error && items.length === 0 && (
-        <p className="forum-status">Belum ada topik. Jadilah yang pertama bertanya.</p>
-      )}
+          {loading && <p className="forum-status">Memuat topik...</p>}
+          {!loading && result.error && (
+            <div className="forum-status" role="alert">
+              <p className="forum-error">{result.error}</p>
+              <button type="button" className="forum-btn" onClick={() => setRefreshKey((k) => k + 1)}>Coba lagi</button>
+            </div>
+          )}
 
-      {!loading && items.length > 0 && (
-        <ul className="forum-list">
-          {items.map((t) => (
-            <li key={t.id}>
-              <Link to={`/forum/${t.id}`} className="forum-card forum-item">
-                <strong>{t.title}</strong>
-                <span className="forum-preview">{t.preview}</span>
-                <small className="forum-muted">{t.author}{t.mine ? ' (Anda)' : ''} &middot; {fmt(t.created_at)} &middot; {t.replies} balasan</small>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+          {!loading && !result.error && items.length === 0 && (
+            <p className="forum-status">Belum ada topik. Jadilah yang pertama bertanya.</p>
+          )}
 
-      {meta && meta.totalPages > 1 && (
-        <nav className="forum-pager" aria-label="Navigasi halaman">
-          <button type="button" className="forum-btn" disabled={meta.currentPage <= 1} onClick={() => setPage(meta.currentPage - 1)}>Sebelumnya</button>
-          <span className="forum-muted">Halaman {meta.currentPage} dari {meta.totalPages}</span>
-          <button type="button" className="forum-btn" disabled={meta.currentPage >= meta.totalPages} onClick={() => setPage(meta.currentPage + 1)}>Berikutnya</button>
-        </nav>
+          {!loading && items.length > 0 && (
+            <ul className="forum-list">
+              {items.map((t) => (
+                <li key={t.id}>
+                  <Link to={`/forum/${t.id}`} className="forum-card forum-item">
+                    <strong>{t.title}</strong>
+                    <span className="forum-preview">{t.preview}</span>
+                    <small className="forum-muted">{t.author}{t.mine ? ' (Anda)' : ''} &middot; {fmt(t.created_at)} &middot; {t.replies} balasan</small>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {meta && meta.totalPages > 1 && (
+            <nav className="forum-pager" aria-label="Navigasi halaman">
+              <button type="button" className="forum-btn" disabled={meta.currentPage <= 1} onClick={() => setPage(meta.currentPage - 1)}>Sebelumnya</button>
+              <span className="forum-muted">Halaman {meta.currentPage} dari {meta.totalPages}</span>
+              <button type="button" className="forum-btn" disabled={meta.currentPage >= meta.totalPages} onClick={() => setPage(meta.currentPage + 1)}>Berikutnya</button>
+            </nav>
+          )}
+        </>
       )}
     </div>
   )

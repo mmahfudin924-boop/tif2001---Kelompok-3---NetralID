@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import FormInput from '../components/FormInput'
 import { validateEmail, validatePassword } from '../utils/validation'
 import { loginUser } from '../services/authService'
-import { useNavigate } from 'react-router-dom'
 
 function Login() {
   const [form, setForm] = useState({ email: '', password: '' })
@@ -11,6 +10,9 @@ function Login() {
   const [feedback, setFeedback] = useState({ type: '', text: '' })
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
+
+  // Diisi oleh http.js saat server membalas 403 "Akun dinonaktifkan"
+  const blocked = new URLSearchParams(window.location.search).get('blocked') === '1'
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -39,7 +41,7 @@ function Login() {
         password: form.password,
       })
       setFeedback({ type: 'success', text: data.message || 'Login berhasil' })
-      navigate('/bahan', { replace: true })
+      navigate('/dashboard', { replace: true })
     } catch (error) {
       setFeedback({ type: 'error', text: error.message })
     } finally {
@@ -54,6 +56,15 @@ function Login() {
         <p className="text-sm text-gray-500 mb-6">
           Masuk ke akun Hitungin Anda
         </p>
+
+        {blocked && (
+          <p
+            role="alert"
+            className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"
+          >
+            Akun Anda dinonaktifkan oleh admin.
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} noValidate>
           <FormInput

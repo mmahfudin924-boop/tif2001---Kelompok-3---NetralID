@@ -1,16 +1,9 @@
-import { useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import './Layout.css'
 import { clearToken } from '../services/ingredientService'
-
-const readStoredUser = () => {
-  try {
-    const raw = localStorage.getItem('user')
-    return raw ? JSON.parse(raw) : null
-  } catch {
-    return null
-  }
-}
+import { getAccount } from '../services/accountService'
+import { readStoredUser, saveUser } from '../utils/session'
 
 const getInitials = (name) => {
   if (!name || typeof name !== 'string') return 'KC'
@@ -23,7 +16,14 @@ const getInitials = (name) => {
 export default function Layout() {
   const navigate = useNavigate()
   const [quickSearch, setQuickSearch] = useState('')
-  const [user] = useState(readStoredUser)
+  const [user, setUser] = useState(readStoredUser)
+
+  useEffect(() => {
+    const sync = () => setUser(readStoredUser())
+    window.addEventListener('user-updated', sync)
+    getAccount().then(saveUser).catch(() => {}) // segarkan nama/foto dari server
+    return () => window.removeEventListener('user-updated', sync)
+  }, [])
 
   const logout = () => {
     clearToken()
@@ -87,18 +87,20 @@ export default function Layout() {
             </svg>
             <span>Halaman Kas</span>
           </NavLink>
+
           <NavLink to="/forum" className={linkClass}>
             <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
             </svg>
             <span>Forum Diskusi</span>
           </NavLink>
+
           <NavLink to="/pengaturan" className={linkClass}>
             <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
               <circle cx="12" cy="12" r="3" />
               <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" strokeLinecap="round" />
             </svg>
-          <span>Pengaturan</span>
+            <span>Pengaturan</span>
           </NavLink>
         </nav>
 
@@ -134,15 +136,15 @@ export default function Layout() {
             />
           </form>
 
-          <div className="topbar-user">
+          <Link to="/akun" className="topbar-user" aria-label="Akun saya">
             <div className="topbar-user-meta">
               <span className="topbar-user-name">{displayName}</span>
               <span className="topbar-user-sub">{displaySub}</span>
             </div>
-            <div className="topbar-avatar" aria-hidden="true">
-              {getInitials(displayName)}
+            <div className="topbar-avatar">
+              {user?.avatar_url ? <img src={user.avatar_url} alt="" /> : getInitials(displayName)}
             </div>
-          </div>
+          </Link>
         </header>
 
         <main className="content">

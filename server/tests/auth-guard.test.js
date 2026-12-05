@@ -23,6 +23,7 @@ test.each([
   ['post', `/api/v1/forum/${ID}/replies`], ['delete', `/api/v1/forum/${ID}/replies/${RID}`],
   ['get', '/api/v1/account'], ['put', '/api/v1/account'], ['put', '/api/v1/account/password'],
   ['post', '/api/v1/account/avatar'], ['delete', '/api/v1/account/avatar'],
+  ['get', '/api/v1/chat'], ['post', '/api/v1/chat'], ['post', `/api/v1/chat/${ID}/report`],
 ])('%s %s tanpa token -> 401 dan tanpa query', async (m, u) => {
   const res = await request(app)[m](u)
   expect(res.status).toBe(401)

@@ -12,6 +12,14 @@ export const request = async (config) => {
   } catch (err) {
     if (err.response) {
       const body = err.response.data
+
+      // Akun diblokir admin: keluarkan pengguna dan tampilkan alasannya di halaman login
+      if (err.response.status === 403 && body?.message === 'Akun dinonaktifkan') {
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
+        window.location.assign('/login?blocked=1')
+      }
+
       throw new ApiError(body?.message || 'Terjadi kesalahan', err.response.status, body?.errors)
     }
     throw new ApiError('Tidak dapat terhubung ke server', 0)

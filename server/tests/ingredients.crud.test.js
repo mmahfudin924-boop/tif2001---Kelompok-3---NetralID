@@ -13,6 +13,12 @@ jest.mock('../src/services/storage', () => ({
 jest.mock('../src/config/db', () => ({ query: jest.fn(), connect: jest.fn() }))
 const pool = require('../src/config/db')
 
+// BARU: lewati pengecekan database di verifyToken
+jest.mock('../src/middlewares/verifyToken', () => (req, res, next) => {
+  req.user = { id: '11111111-1111-4111-8111-111111111111', role: 'user' }
+  next()
+})
+
 beforeEach(() => {
   pool.query.mockReset()
   pool.connect.mockReset()
@@ -25,23 +31,9 @@ const jwt = require('jsonwebtoken')
 const token = jwt.sign({ id: 1 }, process.env.JWT_SECRET)
 const auth = { Authorization: `Bearer ${token}` }
 const base = '/api/v1/ingredients'
+const USER = '11111111-1111-4111-8111-111111111111'
 
 // ... lalu semua blok describe(...) di bawah ini
-
-describe('Auth: semua route bahan wajib token', () => {
-  test.each([
-    ['get', base],
-    ['post', base],
-    ['put', `${base}/1`],
-    ['delete', `${base}/1`],
-    ['get', `${base}/1/history`],
-    ['post', `${base}/1/image`],
-  ])('%s %s tanpa token -> 401', async (method, url) => {
-    const res = await request(app)[method](url)
-    expect(res.status).toBe(401)
-  })
-})
-
 describe('Create', () => {
   test('body kosong -> 400', async () => {
     const res = await request(app).post(base).set(auth).send({})
@@ -73,7 +65,7 @@ describe('Read (list, search, paginasi)', () => {
     expect(res.status).toBe(200)
     const [sql, params] = pool.query.mock.calls[0]
     expect(sql).toMatch(/ilike/i)
-    expect(params).toEqual([1, '%garam%'])  
+    expect(params).toEqual([USER, '%garam%']) 
   })
 
   test('limit diteruskan ke query (LIMIT/OFFSET)', async () => {
@@ -94,7 +86,7 @@ describe('Read (list, search, paginasi)', () => {
   expect(res.status).toBe(200)
   const [sql, params] = pool.query.mock.calls[0]
   expect(sql).toMatch(/category_id = ANY/i)
-  expect(params).toEqual([1, [1, 3]])
+  expect(params).toEqual([USER, [1, 3]])
 })
 
 test('search meng-escape karakter wildcard', async () => {

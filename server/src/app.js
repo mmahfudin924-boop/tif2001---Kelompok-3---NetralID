@@ -41,6 +41,7 @@ app.use('/api/v1/forum', require('./routes/forumRoutes'));
 app.use('/api/v1/forum', rateLimit({ windowMs: 60 * 1000, max: 60 }))
 app.use('/api/v1/account', rateLimit({ windowMs: 15 * 60 * 1000, max: 100 }));
 app.use('/api/v1/account', require('./routes/accountRoutes'));
+app.use('/api/v1/chat', require('./routes/chatRoutes'));
 app.use('/api/v1/admin', require('./routes/adminRoutes'));
 
 Sentry.setupExpressErrorHandler(app, {

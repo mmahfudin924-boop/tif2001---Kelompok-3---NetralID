@@ -11,6 +11,7 @@ import Forum from './pages/Forum'
 import ForumTopic from './pages/ForumTopic'
 import Settings from './pages/Settings'
 import Account from './pages/Account'
+import Admin from './pages/Admin'
 
 function App() {
   return (
@@ -34,6 +35,7 @@ function App() {
         <Route path="/forum/:id" element={<ForumTopic />} />
         <Route path="/pengaturan" element={<Settings />} />
         <Route path="/akun" element={<Account />} />
+        <Route path="/admin" element={<Admin />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/login" replace />} />

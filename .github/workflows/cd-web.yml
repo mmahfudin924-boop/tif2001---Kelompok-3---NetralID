@@ -1,0 +1,81 @@
+name: Web Continuous Deployment
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: cd-web
+  cancel-in-progress: true
+
+jobs:
+  verify-server:
+    name: Verify Server (lint and test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+        working-directory: server
+      - run: npm run lint
+        working-directory: server
+      - run: npm test
+        working-directory: server
+
+  verify-client:
+    name: Verify Web Production Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+        working-directory: client
+      - run: npm run lint
+        working-directory: client
+      - run: npm test
+        working-directory: client
+      - name: Build production bundle
+        run: npm run build
+        working-directory: client
+        env:
+          VITE_API_BASE_URL: ${{ vars.API_BASE_URL }}
+      - name: Check duplicate file names (case-insensitive)
+        run: |
+          dups=$(git ls-files | sort -f | uniq -di)
+          if [ -n "$dups" ]; then echo "Duplicate paths:"; echo "$dups"; exit 1; fi
+
+  deploy:
+    name: Trigger Vercel Deploy
+    needs: [verify-server, verify-client]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger backend deploy hook
+        run: curl -fsS -X POST "${{ secrets.VERCEL_DEPLOY_HOOK_API }}"
+      - name: Trigger frontend deploy hook
+        run: curl -fsS -X POST "${{ secrets.VERCEL_DEPLOY_HOOK_WEB }}"
+
+  smoke-test:
+    name: Smoke Test Live URLs
+    needs: [verify-server, verify-client]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for Vercel deployments
+        run: sleep 120
+      - name: Backend answers 401 JSON
+        run: |
+          code=$(curl -s -o /tmp/api.txt -w "%{http_code}" "${{ vars.API_URL }}/api/v1/dashboard/summary")
+          cat /tmp/api.txt; echo
+          [ "$code" = "401" ] || { echo "Expected 401, got $code"; exit 1; }
+      - name: Frontend answers 200
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" "${{ vars.WEB_URL }}/login")
+          [ "$code" = "200" ] || { echo "Expected 200, got $code"; exit 1; }

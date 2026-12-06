@@ -18,6 +18,12 @@ const allowedOrigins = [
 
 const app = express();
 
+app.disable('etag');
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+
 app.use(helmet());
 app.use(cors({
   origin: allowedOrigins,

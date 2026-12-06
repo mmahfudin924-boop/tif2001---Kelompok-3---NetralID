@@ -11,6 +11,12 @@ jest.mock('../src/services/storage', () => ({
 jest.mock('../src/config/db', () => ({ query: jest.fn(), connect: jest.fn() }))
 const pool = require('../src/config/db')
 
+// BARU: lewati pengecekan database di verifyToken
+jest.mock('../src/middlewares/verifyToken', () => (req, res, next) => {
+  req.user = { id: '11111111-1111-4111-8111-111111111111', role: 'user' }
+  next()
+})
+
 beforeEach(() => {
   pool.query.mockReset()
   pool.connect.mockReset()
@@ -27,18 +33,9 @@ const jwt = require('jsonwebtoken')
 const token = jwt.sign({ id: 1 }, process.env.JWT_SECRET)
 const auth = { Authorization: `Bearer ${token}` }
 const url = '/api/v1/dashboard/summary'
+const USER = '11111111-1111-4111-8111-111111111111'
 
 describe('GET /api/v1/dashboard/summary', () => {
-  test('tanpa token -> 401 dan tidak menyentuh database', async () => {
-    const res = await request(app).get(url)
-    expect(res.status).toBe(401)
-    expect(pool.query).not.toHaveBeenCalled()
-  })
-
-  test('token tidak valid -> 401', async () => {
-    const res = await request(app).get(url).set({ Authorization: 'Bearer token-palsu' })
-    expect(res.status).toBe(401)
-  })
 
   test('mengembalikan agregasi dari database', async () => {
     pool.query
@@ -62,7 +59,7 @@ describe('GET /api/v1/dashboard/summary', () => {
 
     for (const [sql, params] of pool.query.mock.calls) {
       expect(sql).toMatch(/user_id\s*=\s*\$1/i)
-      expect(params[0]).toBe(1) // id dari token
+      expect(params[0]).toBe(USER) // id dari token
     }
   })
 

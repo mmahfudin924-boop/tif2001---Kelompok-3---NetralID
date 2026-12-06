@@ -27,7 +27,7 @@ app.use('/api', (req, res, next) => {
 app.use(helmet());
 app.use(cors({
   origin: allowedOrigins,
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 app.use(express.json({ limit: '100kb' }));
@@ -41,6 +41,13 @@ app.use('/api/v1/ingredients', ingredientRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
 app.use('/api/v1/products', productRoutes);
 app.use('/api/v1/cash', cashRoutes);
+app.use('/api/v1/settings', require('./routes/settingsRoutes'));
+app.use('/api/v1/forum', rateLimit({ windowMs: 60 * 1000, max: 60 }))
+app.use('/api/v1/forum', require('./routes/forumRoutes'));
+app.use('/api/v1/account', rateLimit({ windowMs: 15 * 60 * 1000, max: 100 }));
+app.use('/api/v1/account', require('./routes/accountRoutes'));
+app.use('/api/v1/chat', require('./routes/chatRoutes'));
+app.use('/api/v1/admin', require('./routes/adminRoutes'));
 
 Sentry.setupExpressErrorHandler(app, {
   shouldHandleError: (err) => (err.status || err.statusCode || 500) >= 500,

@@ -10,19 +10,19 @@ const getErrorMessage = (error, fallback) => {
   return fallback
 }
 
-export const registerUser = async ({ name, email, password }) => {
+export const registerUser = async ({ name, email, password, captchaToken }) => {
   try {
-    const response = await api.post('/auth/register', { name, email, password })
+    const response = await api.post('/auth/register', { name, email, password, captchaToken })
     return response.data
   } catch (error) {
     throw new Error(getErrorMessage(error, 'Registrasi gagal'), { cause: error })
   }
 }
 
-export const loginUser = async ({ email, password }) => {
+export const loginUser = async ({ email, password, captchaToken }) => {
   let response
   try {
-    response = await api.post('/auth/login', { email, password })
+    response = await api.post('/auth/login', { email, password, captchaToken })
   } catch (error) {
     throw new Error(getErrorMessage(error, 'Login gagal'), { cause: error })
   }

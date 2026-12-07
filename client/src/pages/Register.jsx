@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
 import AuthField from '../components/AuthField'
+import Captcha from '../components/Captcha'
 import {
   validateName,
   validateEmail,
@@ -9,6 +10,8 @@ import {
   validateConfirmPassword,
 } from '../utils/validation'
 import { registerUser } from '../services/authService'
+
+const CAPTCHA_ON = Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY)
 
 const emptyForm = {
   name: '',
@@ -33,11 +36,18 @@ function Register() {
   const [errors, setErrors] = useState({})
   const [feedback, setFeedback] = useState({ type: '', text: '' })
   const [loading, setLoading] = useState(false)
+  const [captchaToken, setCaptchaToken] = useState('')
+  const [captchaKey, setCaptchaKey] = useState(0)
 
   const handleChange = (e) => {
     const { name, value } = e.target
     setForm({ ...form, [name]: value })
     setErrors({ ...errors, [name]: '' })
+  }
+
+  const resetCaptcha = () => {
+    setCaptchaToken('')
+    setCaptchaKey((k) => k + 1)
   }
 
   const handleSubmit = async (e) => {
@@ -56,6 +66,11 @@ function Register() {
       return
     }
 
+    if (CAPTCHA_ON && !captchaToken) {
+      setFeedback({ type: 'error', text: 'Selesaikan verifikasi CAPTCHA dulu' })
+      return
+    }
+
     setLoading(true)
     setFeedback({ type: '', text: '' })
     try {
@@ -63,12 +78,15 @@ function Register() {
         name: form.name.trim(),
         email: form.email.trim(),
         password: form.password,
+        captchaToken,
       })
       setFeedback({ type: 'success', text: data.message || 'Registrasi berhasil' })
       setForm(emptyForm)
     } catch (error) {
       setFeedback({ type: 'error', text: error.message })
     } finally {
+      // Token sekali pakai: selalu minta yang baru
+      resetCaptcha()
       setLoading(false)
     }
   }
@@ -119,6 +137,8 @@ function Register() {
           value={form.confirmPassword} onChange={handleChange} error={errors.confirmPassword}
           placeholder="Ulangi password" autoComplete="new-password"
         />
+
+        <Captcha onToken={setCaptchaToken} resetKey={captchaKey} />
 
         <button type="submit" className="au-submit" disabled={loading}>
           {loading && <span className="au-spinner" aria-hidden="true" />}

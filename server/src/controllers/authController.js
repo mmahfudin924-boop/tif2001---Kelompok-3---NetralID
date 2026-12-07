@@ -1,5 +1,6 @@
 const { hashPassword, comparePassword, generateToken } = require('../utils/auth');
 const pool = require('../config/db');
+const { verifyCaptcha } = require('../services/captcha');
 
 const normalizeEmail = (value) => String(value || '').trim().toLowerCase();
 
@@ -19,6 +20,12 @@ const register = async (req, res) => {
     }
     if (password.length > 72) {
       return res.status(400).json({ message: 'Password maksimal 72 karakter' });
+    }
+
+    // CAPTCHA: sebelum menyentuh database
+    const captchaOk = await verifyCaptcha((req.body || {}).captchaToken, req.ip);
+    if (!captchaOk) {
+      return res.status(400).json({ message: 'Verifikasi CAPTCHA gagal, coba lagi' });
     }
 
     const existing = await pool.query('SELECT id FROM users WHERE lower(email) = $1', [email]);
@@ -49,6 +56,12 @@ const login = async (req, res) => {
     }
     if (typeof password !== 'string') {
       return res.status(400).json({ message: 'Data tidak valid' });
+    }
+
+    // CAPTCHA: sebelum menyentuh database
+    const captchaOk = await verifyCaptcha((req.body || {}).captchaToken, req.ip);
+    if (!captchaOk) {
+      return res.status(400).json({ message: 'Verifikasi CAPTCHA gagal, coba lagi' });
     }
 
     const result = await pool.query('SELECT * FROM users WHERE lower(email) = $1', [email]);

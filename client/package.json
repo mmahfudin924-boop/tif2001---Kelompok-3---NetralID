@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@marsidev/react-turnstile": "^1.6.4",
     "@sentry/react": "^11.22.0",
     "@tailwindcss/vite": "^4.3.3",
     "axios": "^1.20.0",

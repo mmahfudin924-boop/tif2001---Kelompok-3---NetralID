@@ -116,7 +116,7 @@ export default function Cash() {
     let cancelled = false
     getCash(month)
       .then((res) => {
-        if (!cancelled) setResult({ key: requestKey, data: res.data, error: '' })
+        if (!cancelled) setResult({ key: requestKey, data: res, error: '' })
       })
       .catch((err) => {
         if (cancelled) return

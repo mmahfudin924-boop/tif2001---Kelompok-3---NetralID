@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
 import AuthField from '../components/AuthField'
 import Captcha from '../components/Captcha'
@@ -38,6 +38,7 @@ function Register() {
   const [loading, setLoading] = useState(false)
   const [captchaToken, setCaptchaToken] = useState('')
   const [captchaKey, setCaptchaKey] = useState(0)
+  const navigate = useNavigate()
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -74,14 +75,16 @@ function Register() {
     setLoading(true)
     setFeedback({ type: '', text: '' })
     try {
+      const email = form.email.trim()
       const data = await registerUser({
         name: form.name.trim(),
-        email: form.email.trim(),
+        email,
         password: form.password,
         captchaToken,
       })
       setFeedback({ type: 'success', text: data.message || 'Registrasi berhasil' })
       setForm(emptyForm)
+      navigate(`/verifikasi?email=${encodeURIComponent(email)}`)
     } catch (error) {
       setFeedback({ type: 'error', text: error.message })
     } finally {
@@ -102,9 +105,6 @@ function Register() {
       {feedback.text && (
         <p className={`au-alert ${feedback.type === 'success' ? 'success' : 'error'}`} role="alert">
           {feedback.text}
-          {feedback.type === 'success' && (
-            <> <Link to="/login" style={{ color: 'inherit', fontWeight: 700 }}>Masuk sekarang</Link></>
-          )}
         </p>
       )}
 

@@ -31,3 +31,18 @@ export const loginUser = async ({ email, password, captchaToken }) => {
   localStorage.setItem('user', JSON.stringify(response.data.user))
   return response.data
 }
+export const verifyEmail = async ({ email, code }) => {
+  try {
+    return (await api.post('/auth/verify-email', { email, code })).data
+  } catch (error) {
+    throw new Error(getErrorMessage(error, 'Verifikasi gagal'), { cause: error })
+  }
+}
+
+export const resendCode = async ({ email }) => {
+  try {
+    return (await api.post('/auth/resend-code', { email })).data
+  } catch (error) {
+    throw new Error(getErrorMessage(error, 'Gagal mengirim ulang kode'), { cause: error })
+  }
+}

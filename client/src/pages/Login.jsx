@@ -53,6 +53,10 @@ function Login() {
       setFeedback({ type: 'success', text: data.message || 'Login berhasil' })
       navigate('/dashboard', { replace: true })
     } catch (error) {
+      if (error.cause?.response?.data?.code === 'EMAIL_NOT_VERIFIED') {
+        navigate(`/verifikasi?email=${encodeURIComponent(form.email.trim())}`)
+        return
+      }
       setFeedback({ type: 'error', text: error.message })
       // Token CAPTCHA sekali pakai: minta yang baru
       setCaptchaToken('')

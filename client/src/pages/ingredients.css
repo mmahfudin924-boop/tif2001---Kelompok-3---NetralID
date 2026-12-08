@@ -1,12 +1,12 @@
 .ingredients-page {
   --warna-utama: #2563eb;
   --warna-utama-gelap: #1d4ed8;
-  --warna-utama-lembut: #eff6ff;
-  --warna-latar: #f8fafc;
-  --warna-teks: #0f172a;
-  --warna-muted: #64748b;
+  --warna-utama-lembut: #e8f0ff;
+  --warna-latar: #eef3fb;
+  --warna-teks: #0f1b3d;
+  --warna-muted: #5b6b8c;
   --warna-galat: #dc2626;
-  --warna-garis: #e2e8f0;
+  --warna-garis: #dbe4f3;
 
   max-width: 1200px;
   color: var(--warna-teks);
@@ -27,7 +27,6 @@
   font-size: 1.55rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: var(--warna-teks);
 }
 
 .ingredients-subtitle {
@@ -52,17 +51,17 @@
 .stat-card {
   background: #fff;
   border: 1px solid var(--warna-garis);
-  border-radius: 14px;
+  border-radius: 16px;
   padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--shadow);
 }
 
 .stat-card-accent {
-  background: linear-gradient(180deg, #ffffff 0%, #fffbf5 100%);
-  border-color: #fed7aa;
+  background: linear-gradient(180deg, #ffffff 0%, #eef4ff 100%);
+  border-color: #c7d7f5;
 }
 
 .stat-label {
@@ -90,8 +89,8 @@
   font-weight: 600;
   padding: 3px 9px;
   border-radius: 999px;
-  background: #ffedd5;
-  color: #c2410c;
+  background: #e0e7ff;
+  color: #4338ca;
 }
 
 .stat-sub {
@@ -133,8 +132,8 @@
 .ingredients-panel {
   background: #fff;
   border: 1px solid var(--warna-garis);
-  border-radius: 14px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
   overflow: hidden;
 }
 
@@ -175,9 +174,9 @@
   font: inherit;
   font-size: 0.88rem;
   padding: 9px 12px 9px 36px;
-  background: #f8fafc;
+  background: #f7f9fe;
   border: 1px solid var(--warna-garis);
-  border-radius: 10px;
+  border-radius: 12px;
   color: var(--warna-teks);
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
@@ -185,8 +184,8 @@
 
 .search-input:focus {
   background: #fff;
-  border-color: var(--warna-utama);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18);
 }
 
 .chips {
@@ -209,15 +208,16 @@
 }
 
 .chip:hover {
-  border-color: #cbd5e1;
+  border-color: #b8c8e8;
   color: var(--warna-teks);
 }
 
 .chip[aria-pressed='true'] {
-  background: var(--warna-utama-lembut);
-  border-color: #93c5fd;
-  color: var(--warna-utama-gelap);
+  background: var(--gradient);
+  border-color: transparent;
+  color: #fff;
   font-weight: 600;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
 }
 
 .table-state {
@@ -233,7 +233,7 @@
 .table-spinner {
   width: 26px;
   height: 26px;
-  border: 3px solid #e2e8f0;
+  border: 3px solid #dbe4f3;
   border-top-color: var(--warna-utama);
   border-radius: 999px;
   animation: ing-spin 0.8s linear infinite;
@@ -267,7 +267,7 @@
   font-weight: 700;
   letter-spacing: 0.05em;
   color: var(--warna-muted);
-  background: #f8fafc;
+  background: #f4f7fd;
   padding: 11px 18px;
   border-bottom: 1px solid var(--warna-garis);
   white-space: nowrap;
@@ -275,12 +275,12 @@
 
 .ingredient-table td {
   padding: 14px 18px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #eaf0fa;
   vertical-align: middle;
 }
 
 .ingredient-table tbody tr:hover {
-  background: #f8fafc;
+  background: #f4f7fd;
 }
 
 .ingredient-table tbody tr:last-child td {
@@ -311,8 +311,8 @@
 }
 
 .thumb-placeholder {
-  background: #eff6ff;
-  border: 1px solid #dbeafe;
+  background: #e8f0ff;
+  border: 1px solid #c7d7f5;
   color: #1d4ed8;
   font-weight: 700;
   font-size: 0.95rem;
@@ -347,7 +347,7 @@
 }
 
 .category-badge.tone-blue {
-  background: #eff6ff;
+  background: #e8f0ff;
   color: #1d4ed8;
 }
 
@@ -372,7 +372,7 @@
 }
 
 .category-badge.tone-neutral {
-  background: #f1f5f9;
+  background: #eef2f9;
   color: #475569;
 }
 
@@ -394,7 +394,7 @@
 
 .base-price-pill {
   display: inline-block;
-  background: #f8fafc;
+  background: #f4f7fd;
   border: 1px solid var(--warna-garis);
   color: #334155;
   font-size: 0.8rem;
@@ -417,23 +417,23 @@
 .btn-action,
 .btn-danger {
   font: inherit;
-  border-radius: 9px;
+  border-radius: 10px;
   cursor: pointer;
   border: 1px solid transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .btn-primary {
-  background: var(--warna-utama);
+  background: var(--gradient);
   color: #fff;
   font-size: 0.86rem;
   font-weight: 600;
   padding: 9px 16px;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22);
+  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.28);
 }
 
 .btn-primary svg {
@@ -442,7 +442,9 @@
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--warna-utama-gelap);
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow: 0 10px 24px rgba(99, 102, 241, 0.36);
 }
 
 .btn-secondary {
@@ -455,7 +457,7 @@
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: #f8fafc;
+  background: #f4f7fd;
 }
 
 .btn-action {
@@ -468,7 +470,7 @@
 }
 
 .btn-action:hover:not(:disabled) {
-  background: #f1f5f9;
+  background: #eef3fb;
   color: var(--warna-teks);
 }
 
@@ -519,16 +521,16 @@ button:disabled {
 }
 
 .page-number[aria-current='page'] {
-  background: var(--warna-utama);
-  border-color: var(--warna-utama);
+  background: var(--gradient);
+  border-color: transparent;
   color: #fff;
 }
 
-/* Slide-over Drawer (matching Screenshot 3) */
+/* Slide-over drawer */
 .drawer-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.45);
+  background: rgba(15, 27, 61, 0.45);
   backdrop-filter: blur(2px);
   z-index: 50;
   display: flex;
@@ -540,7 +542,7 @@ button:disabled {
   max-width: 440px;
   height: 100%;
   background: #fff;
-  box-shadow: -12px 0 32px rgba(15, 23, 42, 0.16);
+  box-shadow: -12px 0 32px rgba(15, 27, 61, 0.18);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -578,7 +580,7 @@ button:disabled {
 }
 
 .drawer-close:hover:not(:disabled) {
-  background: #f1f5f9;
+  background: #eef3fb;
   color: var(--warna-teks);
 }
 
@@ -603,7 +605,7 @@ button:disabled {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  background: #f8fafc;
+  background: #f4f7fd;
   border: 1px solid var(--warna-garis);
   border-radius: 12px;
 }
@@ -651,6 +653,7 @@ button:disabled {
   color: var(--warna-muted);
 }
 
+/* Callout peringatan: tetap amber karena bermakna peringatan */
 .drawer-callout {
   display: flex;
   align-items: flex-start;
@@ -703,16 +706,17 @@ button:disabled {
   font-size: 0.88rem;
   padding: 9px 12px;
   border: 1px solid var(--warna-garis);
-  border-radius: 9px;
+  border-radius: 10px;
   color: var(--warna-teks);
-  background: #fff;
+  background: #f7f9fe;
   outline: none;
 }
 
 .field input:focus,
 .field select:focus {
-  border-color: var(--warna-utama);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  background: #fff;
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18);
 }
 
 .field-grid-2 {
@@ -725,19 +729,19 @@ button:disabled {
   display: flex;
   align-items: center;
   border: 1px solid var(--warna-garis);
-  border-radius: 9px;
+  border-radius: 10px;
   overflow: hidden;
-  background: #fff;
+  background: #f7f9fe;
 }
 
 .input-prefix-wrap:focus-within {
-  border-color: var(--warna-utama);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18);
 }
 
 .input-prefix {
   padding: 9px 12px;
-  background: #f8fafc;
+  background: #eef3fb;
   border-right: 1px solid var(--warna-garis);
   color: var(--warna-muted);
   font-size: 0.86rem;
@@ -763,7 +767,7 @@ button:disabled {
 
 .preview {
   background: var(--warna-utama-lembut);
-  border: 1px solid #bfdbfe;
+  border: 1px solid #bfd3f7;
   color: #1e40af;
   border-radius: 10px;
   padding: 10px 12px;
@@ -805,7 +809,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  background: #f8fafc;
+  background: #f4f7fd;
 }
 
 .history-date {

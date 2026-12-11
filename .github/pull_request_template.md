@@ -17,4 +17,4 @@ Closes # (contoh: Closes #14)
 - [ ] Kode mematuhi linting rules dan naming conventions tim.
 
 ## Evidence / Screenshots
-Sertakan screenshot antarmuka atau output log testing di sini
+(Sertakan screenshot antarmuka atau output log testing di sini)

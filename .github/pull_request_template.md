@@ -15,6 +15,3 @@ Closes # (contoh: Closes #14)
 - [ ] Local testing sudah dijalankan dan dinyatakan pass.
 - [ ] Tidak ada berkas kredensial sensitif atau environment file (.env) yang ter-commit.
 - [ ] Kode mematuhi linting rules dan naming conventions tim.
-
-## Evidence / Screenshots
-Sertakan screenshot antarmuka atau output log testing di sini

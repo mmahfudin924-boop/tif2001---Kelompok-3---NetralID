@@ -7,7 +7,7 @@ Dokumen ini merangkum skenario unit test modul autentikasi pada Sprint 1. Kolom 
 | Butir | Nilai |
 |---|---|
 | Tanggal eksekusi | 12 Desember 2026 |
-| Backend | Jest [versi], Node.js [versi] |
+| Backend | Jest 30.5.2, Node.js v24.16.0 |
 | Frontend | Vitest 5.0.5 |
 | Cabang | `main` |
 

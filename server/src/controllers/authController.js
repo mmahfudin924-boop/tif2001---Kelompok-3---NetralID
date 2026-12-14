@@ -16,6 +16,10 @@ const register = async (req, res) => {
     if (typeof name !== 'string' || typeof password !== 'string') {
       return res.status(400).json({ message: 'Data tidak valid' });
     }
+    // Password yang seluruhnya spasi dianggap kosong
+    if (password.trim() === '') {
+      return res.status(400).json({ message: 'Password tidak boleh hanya berisi spasi' });
+    }
     if (password.length < 8) {
       return res.status(400).json({ message: 'Password minimal 8 karakter' });
     }

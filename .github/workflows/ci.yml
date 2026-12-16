@@ -6,10 +6,18 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   frontend:
     name: Frontend Lint & Test
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: client
@@ -23,13 +31,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Run lint
-        run: npm run lint --if-present
+        run: npm run lint
       - name: Run tests
-        run: npm test --if-present
+        run: npm test
+      - name: Build production bundle
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: https://ci.invalid/api/v1
 
   backend:
     name: Backend Lint & Test
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: server
@@ -43,6 +56,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Run lint
-        run: npm run lint --if-present
+        run: npm run lint
       - name: Run tests
-        run: npm test --if-present
+        run: npm test

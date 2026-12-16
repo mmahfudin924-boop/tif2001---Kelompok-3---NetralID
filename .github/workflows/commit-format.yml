@@ -1,0 +1,37 @@
+name: Commit Format
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  conventional-commits:
+    name: Periksa format Conventional Commits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Periksa pesan komit pada PR
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          pattern='^(feat|fix|chore|docs|style|refactor|test|ci|build|perf|revert)(\([a-z0-9._-]+\))?!?: .+'
+          base=$(git merge-base "$BASE" "$HEAD")
+          bad=0
+          while IFS= read -r subject; do
+            if ! printf '%s\n' "$subject" | grep -qE "$pattern"; then
+              echo "Tidak sesuai: $subject"
+              bad=1
+            fi
+          done < <(git log --no-merges --format='%s' "$base..$HEAD")
+          if [ "$bad" -ne 0 ]; then
+            echo "Gunakan format tipe(lingkup): deskripsi, contoh: test(server): tambah kasus password"
+            exit 1
+          fi
+          echo "Semua komit sesuai Conventional Commits"

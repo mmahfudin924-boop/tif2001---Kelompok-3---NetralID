@@ -69,4 +69,11 @@ app.use((err, req, res, next) => {
   return res.status(status).json({ message: messages[status] || 'Permintaan tidak valid' });
 });
 
+app.get('/api/v1/health', (req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    commit: (process.env.VERCEL_GIT_COMMIT_SHA || 'dev').slice(0, 7),
+  });
+});
+
 module.exports = app;
